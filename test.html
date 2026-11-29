@@ -9,6 +9,7 @@
 <meta name="theme-color" content="#26374a">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 
+<meta name="color-scheme" content="light">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Régate de l'Île-aux-Moines (test)</title>
 <!-- régate, dévent des voiles -->
@@ -17,6 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
+  color-scheme:light;
   --ink:#14283a; --ink-soft:#4a5d6e; --vellum:rgba(246,249,251,.93); --line:rgba(20,40,58,.16);
   --magenta:#b0287e; --sand:#d8c38e; --danger:#c8382f; --ok:#1f7a5a; --water:#cfe6f7;
   --panel-shadow:0 1px 2px rgba(20,40,58,.18),0 8px 24px rgba(20,40,58,.12);
@@ -25,11 +27,7 @@
   box-sizing:border-box;
   padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
 }
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){ --ink:#e8eef3; --ink-soft:#a9b8c5; --vellum:rgba(16,30,44,.9); --line:rgba(232,238,243,.16); --magenta:#e05bb0; --water:#24435c; --panel-shadow:0 8px 24px rgba(0,0,0,.4);}
-}
-:root[data-theme="dark"]{ --ink:#e8eef3; --ink-soft:#a9b8c5; --vellum:rgba(16,30,44,.9); --line:rgba(232,238,243,.16); --magenta:#e05bb0; --water:#24435c; --panel-shadow:0 8px 24px rgba(0,0,0,.4);}
-*{box-sizing:border-box}
+ *{box-sizing:border-box}
 html,body{height:100%;margin:0;background:#cfdde8;color:var(--ink);font-family:var(--sans);overflow:hidden;-webkit-user-select:none;user-select:none}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 #c,#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
@@ -79,8 +77,12 @@ button.badge{font:500 14px var(--sans);color:var(--ink);text-align:left;cursor:p
 #vmg .v small{font-size:14px;font-weight:500;color:var(--ink-soft)}
 #vmgHint{font-size:13px;font-weight:600;margin-top:3px}
 /* minimap */
-#mini{right:12px;top:calc(240px + env(safe-area-inset-top,0px));padding:6px}
+#mini{right:12px;top:calc(282px + env(safe-area-inset-top,0px));padding:6px}
 #mini canvas{display:block;border-radius:3px}
+.zrow{display:flex;justify-content:flex-end;gap:4px;margin-top:5px}
+.zrow button{width:26px;height:24px;padding:0;font:500 16px/1 var(--sans);color:var(--ink-soft);background:transparent;border:1px solid var(--line);border-radius:4px;cursor:pointer}
+.zrow button:hover{color:var(--ink);border-color:var(--ink-soft)}
+.zrow button:focus-visible{outline:2px solid var(--magenta);outline-offset:1px}
 /* help */
 #help{left:12px;top:calc(150px + env(safe-area-inset-top,0px));padding:10px 14px;font-size:13.5px;line-height:1.55;max-width:250px}
 #help b{font-family:var(--cond);font-weight:600;font-size:15px;display:inline-block;min-width:44px}
@@ -301,7 +303,7 @@ body.mob #toast{font-size:22px;top:30%}
   <button class="badge sw" id="autoBtn" aria-pressed="false" title="Touche E"><span class="knob"></span>Voiles réglées auto</button>
   <button class="badge sw" id="windBtn" aria-pressed="true" title="Touche F"><span class="knob"></span>Champ de vent</button>
   <button class="badge sw" id="curBtn" aria-pressed="true" title="Touche C"><span class="knob"></span>Courants</button>
-  <button class="badge sw mobOnly" id="shoalBtn" aria-pressed="false"><span class="knob"></span>Hauts-fonds</button>
+  <button class="badge sw" id="shoalBtn" aria-pressed="true" title="Touche H"><span class="knob"></span>Hauts-fonds</button>
   <div class="mrow mobOnly"><span>Zoom</span><button class="mb" data-a="zout">−</button><button class="mb" data-a="zin">+</button></div>
   <div class="mrow mobOnly"><span>Temps</span><button class="mb" data-a="tdn">−</button><button class="mb" data-a="tup">+</button></div>
   <div class="mrow mobOnly"><button class="mb wide" data-a="pause">Pause</button><button class="mb wide" data-a="tow">Remorquage</button></div>
@@ -322,7 +324,7 @@ body.mob #toast{font-size:22px;top:30%}
   <div class="cell" id="trim"><div class="k">Écoute de grand-voile</div><div id="trimbar"><div id="trimopt"></div><div id="trimcur"></div></div><div id="trimmsg">—</div></div>
 </div>
 
-<div id="mini" class="panel"><canvas id="mc" width="170" height="195"></canvas></div>
+<div id="mini" class="panel"><canvas id="mc" width="170" height="195"></canvas><div class="zrow"><button type="button" data-z="out" aria-label="Dézoomer" title="Dézoomer (flèche bas)">−</button><button type="button" data-z="in" aria-label="Zoomer" title="Zoomer (flèche haut)">+</button></div></div>
 
 <div id="help" class="panel">
   <span class="x" id="hx">masquer</span>
@@ -583,7 +585,7 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>{keys[e.key]=false;keys[e.key.toLowerCase()]=false;});
 cv.addEventListener('wheel',e=>{e.preventDefault();S.zoom=Math.max(.3,Math.min(5,S.zoom*(e.deltaY<0?1.12:1/1.12)));},{passive:false});
 const touchState={};
-let MOB=matchMedia('(pointer:coarse) and (max-width: 1000px)').matches;
+let MOB=matchMedia('(pointer:coarse)').matches||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));
 try{const v=localStorage.getItem('tim-layout');if(v==='mob')MOB=true;else if(v==='desk')MOB=false;}catch(e){}
 function setLayout(m){MOB=m;document.body.classList.toggle('mob',m);try{localStorage.setItem('tim-layout',m?'mob':'desk');}catch(e){}
   const b=document.getElementById('layoutBtn');if(b)b.textContent=m?'Passer en version ordinateur':'Passer en version téléphone';}
@@ -598,6 +600,7 @@ document.getElementById('hx').onclick=()=>{document.getElementById('help').style
 const TS=[20,30,40];
 function toggleAuto(){S.auto=!S.auto;toast(S.auto?'Réglage auto des voiles':'Réglage manuel des voiles');}
 document.getElementById('autoBtn').addEventListener('click',e=>{e.currentTarget.blur();if(S.running)toggleAuto();});
+document.querySelectorAll('.zrow button').forEach(b=>b.addEventListener('click',e=>{e.currentTarget.blur();S.zoom=b.dataset.z==='in'?Math.min(5,S.zoom*1.25):Math.max(.3,S.zoom/1.25);}));
 document.getElementById('windBtn').addEventListener('click',e=>{e.currentTarget.blur();S.showWind=!S.showWind;hud();});
 document.getElementById('curBtn').addEventListener('click',e=>{e.currentTarget.blur();S.showCur=!S.showCur;hud();});
 let toastT=0;
@@ -902,7 +905,7 @@ function newGame(){
   const w=windAt(0);let h=90;   // départ : le long de la ligne, à environ 180 m au nord
   S.hdg=h;S.sheet=interp(TRIM_A,TRIM_B,Math.abs(angDiff(w.dir,h)));
   S.started=false;S.tStart=0;S.wind=0;S.prevAng=null;S.penalty=0;S.finished=false;
-  S.track=[];S.trackT=0;S.grounded=false;S.zoom=S.zoom||(MOB?2:2.6);S.showCur=S.showCur??true;S.showTac=S.showTac??true;S.showWind=S.showWind??true;S.gusts=[];S.chart=false;S.shoal=S.shoal??false;S.auto=true;clearWake();initBots();S.phase='pre';S.tsUser=S.tsUser??40;S.ts=PRE_TS;S.preEnd=S.t+CD_REAL*PRE_TS;S.signalT=null;S.needReturn=false;S.pen=null;S.myFin=null;S.cdShown=-1;for(let i=0;i<GUST_N;i++)S.gusts.push(spawnGust(true,false,i,0));for(let i=0;i<LULL_N;i++)S.gusts.push(spawnGust(true,true,i,0));initMeteo();
+  S.track=[];S.trackT=0;S.grounded=false;S.zoom=S.zoom||(MOB?2:2.6);S.showCur=S.showCur??true;S.showTac=S.showTac??true;S.showWind=S.showWind??true;S.gusts=[];S.chart=false;S.shoal=S.shoal??true;S.auto=true;clearWake();initBots();S.phase='pre';S.tsUser=S.tsUser??40;S.ts=PRE_TS;S.preEnd=S.t+CD_REAL*PRE_TS;S.signalT=null;S.needReturn=false;S.pen=null;S.myFin=null;S.cdShown=-1;for(let i=0;i<GUST_N;i++)S.gusts.push(spawnGust(true,false,i,0));for(let i=0;i<LULL_N;i++)S.gusts.push(spawnGust(true,true,i,0));initMeteo();
   if(NET&&NET.cfg)netNewGame();
   S.lastDryH=-99;S.lastDryDraft=0;S.paused=false;S.awaPrev=null;
   S.camX=S.x;S.camY=S.y;S.running=true;S.cfg=cfgKey();
@@ -1168,7 +1171,9 @@ function drawWake(toS){
 
 // ---------- rendu ----------
 function render(){
-  const la=60/S.zoom;const tx=S.x+Math.sin(rad(IN.cog||S.hdg))*la*Math.min(1,IN.sog/3), ty=S.y-Math.cos(rad(IN.cog||S.hdg))*la*Math.min(1,IN.sog/3);
+  const lk=Math.min(1,(IN.sog||0)/3),ca=rad(IN.cog||S.hdg),lx=Math.sin(ca)*SW*.17/S.zoom*lk,ly=-Math.cos(ca)*SH*.17/S.zoom*lk;
+  S.laX=S.laX==null?lx:S.laX+(lx-S.laX)*.03;S.laY=S.laY==null?ly:S.laY+(ly-S.laY)*.03;
+  const tx=S.x+S.laX,ty=S.y+S.laY;
   const yo=MOB?SH*.13/S.zoom:0;
   S.camX+=(tx-S.camX)*.08;S.camY+=(ty+yo-S.camY)*.08;
   const z=S.zoom*DPR;
@@ -1243,6 +1248,7 @@ function drawBoat(x,y){
     vArrow(x+ux*(r+12),y+uy*(r+12),-ux,-uy,24,INK,1.4);}
   else{const w=windAt(S.t);const a=rad(w.dir);const r=58*sc;const ux=Math.sin(a),uy=-Math.cos(a);arrow(x+ux*(r+10),y+uy*(r+10),-ux,-uy,26,'#14283a',2.2);}
   vmgRing(x,y,sc);
+  {const hr=17*sc,hg=ctx.createRadialGradient(x,y,0,x,y,hr);hg.addColorStop(0,'rgba(255,255,255,.5)');hg.addColorStop(.6,'rgba(255,255,255,.22)');hg.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=hg;ctx.beginPath();ctx.arc(x,y,hr,0,7);ctx.fill();}
   const g=sailGeom();
   ctx.save();ctx.translate(x,y);ctx.rotate(rad(S.hdg));ctx.scale(sc,sc);
   ctx.lineJoin='round';ctx.lineCap='round';
@@ -1367,7 +1373,8 @@ function hud(){
   $('autoBtn').setAttribute('aria-pressed',S.auto?'true':'false');
   $('windBtn').setAttribute('aria-pressed',S.showWind?'true':'false');
   $('curBtn').setAttribute('aria-pressed',S.showCur?'true':'false');
-  if(MOB){$('shoalBtn').setAttribute('aria-pressed',S.shoal?'true':'false');$('autoMob').setAttribute('aria-pressed',S.auto?'true':'false');}
+  $('shoalBtn').setAttribute('aria-pressed',S.shoal?'true':'false');
+  if(MOB){$('autoMob').setAttribute('aria-pressed',S.auto?'true':'false');}
 }
 function polarSpd(twa,tws){
   const f=interp(POL_A,POL_F,twa);
@@ -1450,7 +1457,7 @@ function loop(now){
 {
   const sheet=document.getElementById('badges'),sb=document.getElementById('sheetBtn');
   sb.addEventListener('click',()=>{const o=!sheet.classList.contains('open');sheet.classList.toggle('open',o);sb.setAttribute('aria-expanded',o?'true':'false');});
-  document.getElementById('shoalBtn').addEventListener('click',()=>{S.shoal=!S.shoal;hud();});
+  document.getElementById('shoalBtn').addEventListener('click',e=>{e.currentTarget.blur();S.shoal=!S.shoal;hud();});
   document.querySelectorAll('.mb').forEach(b=>b.addEventListener('click',()=>{
     const a=b.dataset.a;
     if(a==='zin')S.zoom=Math.min(5,S.zoom*1.25);else if(a==='zout')S.zoom=Math.max(.3,S.zoom/1.25);
@@ -1524,30 +1531,74 @@ function initBots(){
 function spawnBots(){}   // compatibilité : les concurrents sont sur l'eau dès le compte à rebours
 // --- règles de priorité (version simplifiée des règles de course à la voile) ---
 function tackOf(b){const w=windAtPos(b.x,b.y,S.t);const tw=angDiff(w.dir,b.hdg);return {tw,tack:tw>0?'tribord':'bâbord',w};}
-function keepClear(A,B){
-  const a=tackOf(A),b=tackOf(B);
-  const aT=Math.abs(a.tw)<30,bT=Math.abs(b.tw)<30;           // en train de virer (bout au vent)
-  if(aT&&!bT)return {kc:A,why:'tu étais en train de virer'};
-  if(bT&&!aT)return {kc:B,why:'il était en train de virer'};
-  if(a.tack!==b.tack){const kc=a.tack==='bâbord'?A:B;return {kc,why:'bâbord amures contre tribord amures'};}
+// --- règles de priorité (règles de course à la voile, partie 2) ---
+const TACK_A=42,TACK_MAX=40,RULE_TAU=4,RULE_GRACE=10;   // angle du près (°), durée max d'un virement, recul avant contact, délai pour s'écarter (s simulées)
+const RULE_TXT={tack:['tu étais en train de virer','il était en train de virer'],port:['tu étais bâbord amures','il était bâbord amures'],
+  astern:['tu arrivais par l’arrière','il arrivait par l’arrière'],windward:['tu étais au vent','il était au vent'],room:['tu as pris la priorité trop près','il a pris la priorité trop près']};
+function tackTrack(b,o){
+  // virement : du passage bout au vent jusqu'à l'arrivée au près sur la nouvelle amure
+  const tw=tackOf(b).tw,sg=tw>0?1:-1;
+  if(o._tws&&sg!==o._tws){o.tackT=S.t;if(Math.abs(tw)<75)o.tk=S.t;}
+  o._tws=sg;
+  if(o.tk!=null&&(Math.abs(tw)>=TACK_A||S.t-o.tk>TACK_MAX))o.tk=null;
+}
+function clearAstern(A,B){
+  // A est en route libre derrière B : toute sa coque est en arrière de la perpendiculaire passant par le tableau arrière de B
   const fA=[Math.sin(rad(A.hdg)),-Math.cos(rad(A.hdg))],fB=[Math.sin(rad(B.hdg)),-Math.cos(rad(B.hdg))];
-  const dBA=(B.x-A.x)*fA[0]+(B.y-A.y)*fA[1],dAB=(A.x-B.x)*fB[0]+(A.y-B.y)*fB[1];
-  if(dBA<-HL*1.7)return {kc:B,why:'il te rattrapait par l\u2019arrière'};
-  if(dAB<-HL*1.7)return {kc:A,why:'tu rattrapais par l\u2019arrière'};
-  const wf=[Math.sin(rad(a.w.dir)),-Math.cos(rad(a.w.dir))];       // vers d'où vient le vent
-  const kc=(A.x*wf[0]+A.y*wf[1])>(B.x*wf[0]+B.y*wf[1])?A:B;
-  return {kc,why:'même amure : le bateau au vent s\u2019écarte'};
+  const bsx=B.x-fB[0]*HL,bsy=B.y-fB[1]*HL;
+  const d=(x,y)=>(x-bsx)*fB[0]+(y-bsy)*fB[1];
+  return d(A.x+fA[0]*HL,A.y+fA[1]*HL)<0&&d(A.x-fA[0]*HL,A.y-fA[1]*HL)<0;
+}
+function keepClear(A,B){
+  const a=tackOf(A),b=tackOf(B),aT=A.tk!=null,bT=B.tk!=null;
+  if(aT&&bT){const h=rad(A.hdg);return {kc:((B.x-A.x)*Math.cos(h)+(B.y-A.y)*Math.sin(h))>0?A:B,rule:'tack'};}  // les deux virent : celui à bâbord de l'autre s'écarte
+  if(aT)return {kc:A,rule:'tack'};
+  if(bT)return {kc:B,rule:'tack'};
+  if(a.tack!==b.tack)return {kc:a.tack==='bâbord'?A:B,rule:'port'};
+  if(clearAstern(A,B))return {kc:A,rule:'astern'};
+  if(clearAstern(B,A))return {kc:B,rule:'astern'};
+  const wf=[Math.sin(rad(a.w.dir)),-Math.cos(rad(a.w.dir))];
+  return {kc:(A.x*wf[0]+A.y*wf[1])>(B.x*wf[0]+B.y*wf[1])?A:B,rule:'windward'};
+}
+const _pairs={};
+function pairTrack(A,B,key){
+  // mémorise qui devait s'écarter pendant l'approche, et quand la priorité a changé de camp
+  if(Math.hypot(A.x-B.x,A.y-B.y)>HL*8){delete _pairs[key];return null;}
+  let p=_pairs[key];if(!p)p=_pairs[key]={snaps:[],kc:null,rule:null,chgs:[]};
+  const r=keepClear(A,B),id=r.kc===A?0:1;
+  if(p.kc!=null&&id!==p.kc){const L=id===0?A:B;p.chgs.push({t:S.t,gain:p.kc,prevRule:p.rule,noGrace:L.tackT!=null&&S.t-L.tackT<RULE_GRACE});}
+  while(p.chgs.length&&S.t-p.chgs[0].t>RULE_GRACE)p.chgs.shift();
+  p.kc=id;p.rule=r.rule;p.snaps.push({t:S.t,id,rule:r.rule});
+  while(p.snaps.length>2&&p.snaps[1].t<S.t-RULE_TAU-6)p.snaps.shift();
+  return p;
+}
+function judgeContact(A,B,p){
+  const now=keepClear(A,B);
+  if(!p||!p.snaps.length)return now;
+  const rc=p.chgs.filter(c=>S.t-c.t<RULE_GRACE);
+  if(rc.length){
+    // la priorité vient de changer : celui qui l'a prise devait laisser à l'autre le temps de s'écarter,
+    // sauf si l'autre l'a perdue par sa propre manœuvre (virement ou empannage trop près)
+    const c=rc.find(c=>c.prevRule==='tack'&&!c.noGrace)||rc.slice().reverse().find(c=>!c.noGrace);
+    if(c)return {kc:c.gain===0?A:B,rule:c.prevRule==='astern'?'astern':'room'};
+    return now;
+  }
+  let q=null;for(const x of p.snaps)if(x.t<=S.t-RULE_TAU)q=x;if(!q)q=p.snaps[0];
+  return {kc:q.id===0?A:B,rule:q.rule};
 }
 function circles(b){const f=[Math.sin(rad(b.hdg)),-Math.cos(rad(b.hdg))];return COLO.map(o=>[b.x+f[0]*o,b.y+f[1]*o]);}
 const _contacts={};
 function fleetCollide(){
   const P={x:S.x,y:S.y,hdg:S.hdg,stw:S.stw,isP:true,name:'Toi',pen:S.pen,fin:S.finished?1:null};
+  tackTrack(P,S);P.tk=S.tk;P.tackT=S.tackT;
   const F=[P].concat(S.bots||[],NET?NET.boats:[]);
+  for(let i=1;i<F.length;i++)if(F[i].fin==null)tackTrack(F[i],F[i]);
   // en ligne, chacun ne déplace que ce qu'il pilote : son bateau, et les concurrents virtuels chez l'hôte
   const mov=b=>b.isP||(!b.isR&&(!NET||!NET.cfg||NET.host));
   for(let i=0;i<F.length;i++)for(let j=i+1;j<F.length;j++){
     const A=F[i],B=F[j];if(A.fin!=null||B.fin!=null)continue;
     const mA=mov(A),mB=mov(B);if(!mA&&!mB)continue;
+    const pk=(A.key||A.name)+'|'+(B.key||B.name),pr=pairTrack(A,B,pk);
     if(Math.abs(A.x-B.x)>HL*3||Math.abs(A.y-B.y)>HL*3)continue;
     const ca=circles(A),cb=circles(B);let best=null;
     for(const p of ca)for(const q of cb){const dx=q[0]-p[0],dy=q[1]-p[1],d=Math.hypot(dx,dy);if(d<2*COLR&&(!best||d<best.d))best={d,dx,dy};}
@@ -1558,16 +1609,15 @@ function fleetCollide(){
     A.x-=n[0]*pa;A.y-=n[1]*pa;B.x+=n[0]*pb;B.y+=n[1]*pb;
     if(mA)A.stw*=.55;if(mB)B.stw*=.55;
     if(!_contacts[key]){
-      const r=keepClear(A,B),kc=r.kc,other=kc===A?B:A;
-      if(kc){
-        if(kc.isP){if(!S.pen){S.pen={sum:0,last:S.hdg,t0:S.t};P.pen=S.pen;toast('Contact avec '+other.name+' : tour de pénalité');S.penWhy=r.why;}}
-        else if(kc.isR){if(other.isP)toast('Contact : '+kc.name+' doit faire un tour de pénalité');}
-        else if(!NET||!NET.cfg||NET.host){
-          if(other.isP&&!kc.pen){kc.pen={sum:0,last:kc.hdg,t0:S.t};toast('Contact : '+kc.name+' doit faire un tour de pénalité');}
-          else if(!other.isP)kc.timePen=(kc.timePen||0)+30;   // entre concurrents : pénalité en temps, pas de 360° au milieu de la passe
-        }
-        else if(other.isP)toast('Contact : '+kc.name+' doit faire un tour de pénalité');
+      const r=judgeContact(A,B,pr),kc=r.kc,other=kc===A?B:A,tx=RULE_TXT[r.rule]||['',''];
+      const them=tx[1].replace(/^il /,kc.name+' ');
+      if(kc.isP){if(!S.pen){S.pen={sum:0,last:S.hdg,t0:S.t};P.pen=S.pen;S.penWhy=tx[0];toast('Contact avec '+other.name+' : '+tx[0]+'. Tour de pénalité');}}
+      else if(kc.isR){if(other.isP)toast('Contact : '+them+', à lui de faire un tour');}
+      else if(!NET||!NET.cfg||NET.host){
+        if(other.isP&&!kc.pen){kc.pen={sum:0,last:kc.hdg,t0:S.t};toast('Contact : '+them+', à lui de faire un tour');}
+        else if(!other.isP)kc.timePen=(kc.timePen||0)+30;   // entre concurrents : pénalité en temps, pas de 360° au milieu de la passe
       }
+      else if(other.isP)toast('Contact : '+them+', à lui de faire un tour');
     }
     _contacts[key]=S.t;
   }
