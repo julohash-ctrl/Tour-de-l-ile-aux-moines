@@ -216,6 +216,13 @@ button.badge{font:500 14px var(--sans);color:var(--ink);text-align:left;cursor:p
 #netTag{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:5;display:none;font:600 13px var(--sans);color:var(--ink);background:var(--vellum);border:1px solid var(--line);border-radius:14px;padding:4px 12px;box-shadow:var(--panel-shadow);pointer-events:none;white-space:nowrap}
 body.online #netTag{display:block}
 body.online #tsBox{display:none}
+body.mob #touch #trimRow{display:none}
+body.mob.trimrow #touch #trimRow{display:flex}
+body.mob:not(.trimrow) #inst{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+body.mob:not(.trimrow) #badges{bottom:calc(194px + env(safe-area-inset-bottom,0px))}
+#zoomMob{position:fixed;right:8px;top:50%;transform:translateY(-50%);flex-direction:column;gap:10px;z-index:4}
+#zoomMob button{width:44px;height:44px;border-radius:50%;border:1px solid rgba(20,40,58,.22);background:rgba(255,255,255,.28);color:var(--ink);font:500 24px/1 var(--sans);padding:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+#zoomMob button:active{background:rgba(255,255,255,.6)}
 .menuFoot{margin:18px 0 0;padding-top:12px;border-top:1px solid var(--line);font-size:13px;line-height:1.45;color:var(--ink-soft)}
 .menuFoot a{color:inherit;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
 .menuFoot a:hover{color:var(--ink)}
@@ -301,10 +308,10 @@ body.mob #toast{font-size:22px;top:30%}
 
 <div id="badges">
   <button class="badge sw" id="autoBtn" aria-pressed="false" title="Touche E"><span class="knob"></span>Voiles réglées auto</button>
+  <button class="badge sw mobOnly" id="trimRowBtn" aria-pressed="false"><span class="knob"></span>Boutons de réglage des voiles</button>
   <button class="badge sw" id="windBtn" aria-pressed="true" title="Touche F"><span class="knob"></span>Champ de vent</button>
   <button class="badge sw" id="curBtn" aria-pressed="true" title="Touche C"><span class="knob"></span>Courants</button>
   <button class="badge sw" id="shoalBtn" aria-pressed="true" title="Touche H"><span class="knob"></span>Hauts-fonds</button>
-  <div class="mrow mobOnly"><span>Zoom</span><button class="mb" data-a="zout">−</button><button class="mb" data-a="zin">+</button></div>
   <div class="mrow mobOnly"><span>Temps</span><button class="mb" data-a="tdn">−</button><button class="mb" data-a="tup">+</button></div>
   <div class="mrow mobOnly"><button class="mb wide" data-a="pause">Pause</button><button class="mb wide" data-a="tow">Remorquage</button></div>
   <div class="mrow mobOnly"><button class="mb wide" data-a="menu">Menu</button></div>
@@ -342,9 +349,10 @@ body.mob #toast{font-size:22px;top:30%}
 </div>
 
 <div id="touch">
-  <div class="trow"><button data-k="in">Border</button><button data-k="auto" id="autoMob">Auto</button><button data-k="out">Choquer</button></div>
+  <div class="trow" id="trimRow"><button data-k="in">Border</button><button data-k="auto" id="autoMob">Auto</button><button data-k="out">Choquer</button></div>
   <div class="trow big"><button data-k="left">◀ Bâbord</button><button data-k="right">Tribord ▶</button></div>
 </div>
+<div id="zoomMob" class="mobOnly"><button type="button" data-z="in" aria-label="Zoomer">+</button><button type="button" data-z="out" aria-label="Dézoomer">−</button></div>
 <button id="sheetBtn" class="mobOnly" aria-label="Réglages" aria-expanded="false">≡</button>
 
 <div id="toast"></div>
@@ -600,7 +608,15 @@ document.getElementById('hx').onclick=()=>{document.getElementById('help').style
 const TS=[20,30,40];
 function toggleAuto(){S.auto=!S.auto;toast(S.auto?'Réglage auto des voiles':'Réglage manuel des voiles');}
 document.getElementById('autoBtn').addEventListener('click',e=>{e.currentTarget.blur();if(S.running)toggleAuto();});
-document.querySelectorAll('.zrow button').forEach(b=>b.addEventListener('click',e=>{e.currentTarget.blur();S.zoom=b.dataset.z==='in'?Math.min(5,S.zoom*1.25):Math.max(.3,S.zoom/1.25);}));
+document.querySelectorAll('.zrow button,#zoomMob button').forEach(b=>b.addEventListener('click',e=>{e.currentTarget.blur();S.zoom=b.dataset.z==='in'?Math.min(5,S.zoom*1.25):Math.max(.3,S.zoom/1.25);}));
+{ // interrupteur des boutons Border / Auto / Choquer (téléphone)
+  let on=false;try{on=localStorage.getItem('tim-trimrow')==='1';}catch(e){}
+  const btn=document.getElementById('trimRowBtn');
+  const apply=()=>{document.body.classList.toggle('trimrow',on);btn.setAttribute('aria-pressed',on?'true':'false');};
+  apply();
+  btn.addEventListener('click',e=>{e.currentTarget.blur();on=!on;try{localStorage.setItem('tim-trimrow',on?'1':'0');}catch(x){}
+    if(!on&&!S.auto){S.auto=true;toast('Réglage auto des voiles');}apply();hud();});
+}
 document.getElementById('windBtn').addEventListener('click',e=>{e.currentTarget.blur();S.showWind=!S.showWind;hud();});
 document.getElementById('curBtn').addEventListener('click',e=>{e.currentTarget.blur();S.showCur=!S.showCur;hud();});
 let toastT=0;
@@ -1939,7 +1955,7 @@ function renderRecap(tot){
       [IC.rules,'<b>Priorités :</b> tribord amures passe devant bâbord, le bateau sous le vent passe devant celui au vent, celui qui rattrape ou qui vire s\u2019écarte. En cas de contact fautif : un tour de 360°.']]},
     {t:'Barrer et régler',s:'2 sur 3',items:[
       [IC.helm,MOB?'<b>Barre :</b> maintiens <b>◀ Bâbord</b> ou <b>Tribord ▶</b> en bas de l\u2019écran.':'<b>Barre :</b> '+K('←')+' '+K('→')+' pour tourner.'],
-      [IC.sheet,MOB?'<b>Voiles :</b> réglées automatiquement (bouton <b>Auto</b> vert). <b>Border</b> et <b>Choquer</b> pour régler à la main.':'<b>Voiles :</b> réglées automatiquement. '+K('S')+' pour border, '+K('A')+' pour choquer à la main, '+K('E')+' pour revenir en auto. '+K('↑')+' '+K('↓')+' pour zoomer et dézoomer.'],
+      [IC.sheet,MOB?'<b>Voiles :</b> réglées automatiquement. Pour les régler à la main, active <b>Boutons de réglage des voiles</b> dans le menu ≡.':'<b>Voiles :</b> réglées automatiquement. '+K('S')+' pour border, '+K('A')+' pour choquer à la main, '+K('E')+' pour revenir en auto. '+K('↑')+' '+K('↓')+' pour zoomer et dézoomer.'],
       [IC.ring,'<b>Anneau autour du bateau :</b> au près et au portant, il se remplit et passe au vert quand tu es au meilleur angle pour remonter ou descendre le vent.'],
       [IC.time,MOB?'<b>Temps :</b> réglable de ×20 à ×60 dans le menu ≡.':'<b>Temps :</b> curseur ×20 à ×60 en haut à droite, ou '+K('[')+' '+K(']')+'.']]},
     {t:'Lire le plan d\u2019eau',s:'3 sur 3',items:[
