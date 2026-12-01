@@ -227,6 +227,46 @@ body.mob:not(.trimrow) #badges{bottom:calc(194px + env(safe-area-inset-bottom,0p
 #menu{align-items:flex-start}
 #menu>.card{margin-block:auto}
 #zoomMob.off{display:none!important}
+.records{margin:16px 0 4px;padding-top:14px;border-top:1px solid var(--line)}
+.records h2{font-family:var(--cond);font-weight:700;font-size:26px;line-height:1.1;margin:0 0 6px}
+.recTide{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;margin:2px 0 10px}
+.recTide button{font:600 14px var(--sans);color:var(--ink);background:transparent;border:0;padding:8px 12px;cursor:pointer}
+.recTide button+button{border-left:1px solid var(--line)}
+.recTide button[aria-checked="true"]{background:var(--ink);color:var(--vellum)}
+.recTide button:focus-visible{outline:2px solid var(--magenta);outline-offset:-2px}
+.recWrap{display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px}
+#recRose svg{width:210px;height:210px;display:block;overflow:visible}
+#recRose .sec{fill:transparent;stroke:var(--line);stroke-width:1;cursor:pointer}
+#recRose .sec:hover{fill:rgba(38,55,74,.08)}
+#recRose .sec[aria-checked="true"]{fill:var(--ink);stroke:var(--ink)}
+#recRose .sec:focus{outline:none}
+#recRose .sec:focus-visible{stroke:var(--magenta);stroke-width:2.5}
+#recRose text{font:600 13px var(--sans);fill:var(--ink);pointer-events:none;text-anchor:middle;dominant-baseline:central}
+#recRose text.on{fill:var(--vellum)}
+#recRose .dot{fill:var(--magenta);pointer-events:none}
+#recRose .dot.on{fill:#fff}
+#recRose .ctr{fill:var(--vellum);stroke:var(--line)}
+#recRose .cl{font:600 12px var(--sans);fill:var(--ink)}
+#recRose .cl.big{font:700 15px var(--cond)}
+#recRose .cl.soft{font:500 11px var(--sans);fill:var(--ink-soft)}
+.recTop{flex:1 1 170px;min-width:160px}
+.recTop .r1{font-family:var(--cond);font-weight:700;font-size:44px;line-height:1;font-variant-numeric:tabular-nums}
+.recTop .r1n{font-size:15px;font-weight:600;margin:4px 0 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.recTop .rk{color:var(--ink-soft);font-size:13px;margin-right:4px}
+.recTop .rn{display:flex;gap:8px;font-size:14px;line-height:1.7}
+.recTop .rn b{font-variant-numeric:tabular-nums;font-weight:600}
+.recTop .rn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.recTop .pb{font-size:13px;color:var(--ink-soft);margin-top:8px}
+.recTop .none{font-size:15px;color:var(--ink-soft);line-height:1.45}
+#recForm{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+#recName{flex:1 1 160px;font:16px var(--sans);padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--ink)}
+#recSend{font:600 16px var(--sans);color:var(--ink);background:transparent;border:1px solid var(--ink);border-radius:6px;padding:10px 16px;cursor:pointer}
+#recSend:disabled{opacity:.5;cursor:default}
+.recResMsg{font-size:16px;margin:0 0 6px}
+#recDelta{font:600 13px var(--sans);margin-top:4px;font-variant-numeric:tabular-nums}
+#recDelta:empty{display:none}
+#recDelta.ahead{color:#1f8a57}
+#recDelta.behind{color:#c0392b}
 .menuFoot{margin:18px 0 0;padding-top:12px;border-top:1px solid var(--line);font-size:13px;line-height:1.45;color:var(--ink-soft)}
 .menuFoot a{color:inherit;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
 .menuFoot a:hover{color:var(--ink)}
@@ -307,6 +347,7 @@ body.mob #toast{font-size:22px;top:30%}
   <div id="prog"><i></i></div>
   <div id="status">Franchis la ligne de départ pour lancer le chrono.</div>
   <div id="botsLine"></div>
+  <div id="recDelta"></div>
 </div>
 
 
@@ -386,6 +427,12 @@ body.mob #toast{font-size:22px;top:30%}
         <div class="olRow"><input id="olName" maxlength="20" placeholder="Ton pseudo" aria-label="Ton pseudo" autocomplete="nickname"><label class="olChk"><input type="checkbox" id="olBots" checked> Avec concurrents virtuels</label></div>
         <div class="olRow"><button id="olCreate" class="olBtn2" type="button">Créer une course</button><span class="olOr">ou</span><input id="olCode" maxlength="4" placeholder="CODE" aria-label="Code de la course" autocapitalize="characters" autocomplete="off" spellcheck="false"><button id="olJoin" class="olBtn2" type="button">Rejoindre</button></div>
         <p class="lbMsg" id="olMsg"></p></div>
+      <div class="records"><h2>Records à battre</h2>
+        <p class="olHint">Seul contre le fantôme du record. Vent de 20 nd, coefficient 110 et météo évolutive, la même pour tous dans chaque secteur.</p>
+        <div class="recTide" role="radiogroup" aria-label="Heure du départ"><button type="button" data-t="-3">Départ PM −3 h</button><button type="button" data-t="3">Départ PM +3 h</button></div>
+        <div class="recWrap"><div id="recRose"></div><div class="recTop" id="recTop" aria-live="polite"></div></div>
+        <div class="olRow"><button id="recGo" class="olBtn" type="button">Défier le record</button></div>
+        <p class="lbMsg" id="recMsg"></p></div>
       <button id="lbOpen" class="linkBtn" type="button" aria-expanded="false">Voir le tableau des temps</button>
       <div id="lbMenuBox" class="lb" hidden><h2>Tableau des temps</h2><p class="lbMsg" id="lbMsg2"></p><ol id="lbList2" class="lbList"></ol></div>
       <button id="layoutBtn" class="linkBtn" type="button"></button>
@@ -407,6 +454,9 @@ body.mob #toast{font-size:22px;top:30%}
       <canvas id="recapMap" width="1000" height="780" aria-label="Tracé de la course sur la carte"></canvas>
       <div id="resBots"></div>
       <p class="lead" id="resText"></p>
+      <div id="recRes" class="lb" hidden><h2>Records à battre</h2><p class="recResMsg" id="recResMsg"></p>
+        <form id="recForm" hidden><input id="recName" maxlength="20" placeholder="Ton pseudo" aria-label="Ton pseudo" autocomplete="nickname"><button type="submit" id="recSend">Enregistrer mon record</button></form>
+        <p class="lbMsg" id="recResMsg2"></p><ol id="recList" class="lbList"></ol></div>
       <div id="lb" class="lb"><h2>Tableau des temps</h2>
         <form id="lbForm" autocomplete="on"><input id="lbName" name="nickname" maxlength="20" placeholder="Ton pseudo" aria-label="Ton pseudo" autocomplete="nickname"><button type="submit" id="lbSend">Enregistrer mon temps</button></form>
         <p class="lbMsg" id="lbMsg"></p><ol id="lbList" class="lbList"></ol></div>
@@ -914,10 +964,163 @@ function netLeave(){
   if(/^[A-Z]{4}$/.test(h)){cd.value=h;netMsg('olMsg','Tu as été invité à la course '+h+'. Entre ton pseudo puis clique sur Rejoindre.');setTimeout(()=>{(nm.value?document.getElementById('olJoin'):nm).scrollIntoView({block:'center'});},300);}
 })();
 
-function showMenu(){if(NET)netLeave();S.running=false;document.getElementById('menu').style.display='flex';document.getElementById('setup').style.display='block';document.getElementById('result').style.display='none';showRecord();}
+// ---------- records à battre : 8 secteurs de vent × 2 heures de départ, seul contre le fantôme ----------
+const REC_URL=NET_DB+'/records',REC_TRK=NET_DB+'/recTrk';
+const REC_SECS=[[0,'N','nord'],[45,'NE','nord-est'],[90,'E','est'],[135,'SE','sud-est'],[180,'S','sud'],[225,'SO','sud-ouest'],[270,'O','ouest'],[315,'NO','nord-ouest']];
+const REC_COEF=110,REC_WS=20;
+let REC=null,RECSEL={dir:270,tide:-3},RECALL=null,RECLOAD=false;
+try{const v=JSON.parse(localStorage.getItem('tim-recsel')||'null');if(v&&REC_SECS.some(q=>q[0]===v.dir)&&(v.tide===3||v.tide===-3))RECSEL=v;}catch(e){}
+const recKey=(d,t)=>'w'+d+(t>0?'p':'m')+Math.abs(t);
+const recSeed=(d,t)=>90001+d*13+(t>0?7:0);
+const recName=d=>(REC_SECS.find(q=>q[0]===d)||[0,'','?'])[2];
+function recList(key){const o=RECALL&&RECALL[key];if(!o)return [];
+  return Object.keys(o).map(k=>Object.assign({id:k},o[k])).filter(e=>e&&typeof e.t==='number'&&typeof e.p==='string').sort((a,b)=>a.t-b.t||a.d-b.d);}
+function recPB(key){try{return JSON.parse(localStorage.getItem('tim-recpb-'+key)||'null');}catch(e){return null;}}
+async function recLoad(){
+  if(RECLOAD)return;RECLOAD=true;
+  try{const r=await fetch(REC_URL+'.json',{cache:'no-store'});if(r.ok){RECALL=(await r.json())||{};document.getElementById('recMsg').textContent='';}else throw 0;}
+  catch(e){if(!RECALL)document.getElementById('recMsg').textContent='Records en ligne indisponibles (pas de connexion ?). Tu peux quand même courir contre ton propre record.';}
+  RECLOAD=false;recRender();
+}
+// rose des records : conditions au centre, point sur les secteurs qui ont déjà un record
+const recRoseEls=[];let recCtrTxt=[];
+(function(){
+  const box=document.getElementById('recRose');if(!box)return;
+  const C=105,R0=50,R1=100,NS='http://www.w3.org/2000/svg';
+  const svg=document.createElementNS(NS,'svg');svg.setAttribute('viewBox','0 0 210 210');svg.setAttribute('role','radiogroup');svg.setAttribute('aria-label','Secteur de vent du record');
+  const pt=(a,r)=>[C+r*Math.sin(a*Math.PI/180),C-r*Math.cos(a*Math.PI/180)];
+  for(const [a,short,long] of REC_SECS){
+    const p0=pt(a-22.5,R1),p1=pt(a+22.5,R1),q1=pt(a+22.5,R0),q0=pt(a-22.5,R0);
+    const path=document.createElementNS(NS,'path');path.setAttribute('d','M'+p0+' A'+R1+' '+R1+' 0 0 1 '+p1+' L'+q1+' A'+R0+' '+R0+' 0 0 0 '+q0+' Z');
+    path.setAttribute('class','sec');path.setAttribute('role','radio');path.setAttribute('tabindex','0');path.setAttribute('aria-label','Vent de '+long);
+    const tp=pt(a,(R0+R1)/2-4),tx=document.createElementNS(NS,'text');tx.setAttribute('x',tp[0]);tx.setAttribute('y',tp[1]);tx.textContent=short;
+    const dp=pt(a,R1-9),dot=document.createElementNS(NS,'circle');dot.setAttribute('cx',dp[0]);dot.setAttribute('cy',dp[1]);dot.setAttribute('r',3);dot.setAttribute('class','dot');
+    svg.append(path,tx,dot);recRoseEls.push({a,path,tx,dot});
+    const pick=()=>{RECSEL.dir=a;recSave();recRender();};
+    path.addEventListener('click',pick);path.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick();}});
+  }
+  const ctr=document.createElementNS(NS,'circle');ctr.setAttribute('cx',C);ctr.setAttribute('cy',C);ctr.setAttribute('r',R0-4);ctr.setAttribute('class','ctr');svg.appendChild(ctr);
+  const lines=[[C-23,'cl big'],[C-5,'cl'],[C+11,'cl'],[C+27,'cl soft']];
+  recCtrTxt=lines.map(([y,c])=>{const t=document.createElementNS(NS,'text');t.setAttribute('x',C);t.setAttribute('y',y);t.setAttribute('class',c);svg.appendChild(t);return t;});
+  box.appendChild(svg);
+  document.querySelectorAll('.recTide button').forEach(b=>b.addEventListener('click',()=>{RECSEL.tide=+b.dataset.t;recSave();recRender();}));
+  document.getElementById('recGo').addEventListener('click',recStart);
+})();
+function recSave(){try{localStorage.setItem('tim-recsel',JSON.stringify(RECSEL));}catch(e){}}
+function recRender(){
+  const key=recKey(RECSEL.dir,RECSEL.tide);
+  for(const e of recRoseEls){const on=e.a===RECSEL.dir;e.path.setAttribute('aria-checked',on?'true':'false');e.tx.setAttribute('class',on?'on':'');
+    const has=recList(recKey(e.a,RECSEL.tide)).length>0;e.dot.style.display=has?'':'none';e.dot.setAttribute('class','dot'+(on?' on':''));}
+  document.querySelectorAll('.recTide button').forEach(b=>b.setAttribute('aria-checked',+b.dataset.t===RECSEL.tide?'true':'false'));
+  const sh=(REC_SECS.find(q=>q[0]===RECSEL.dir)||[])[1];
+  const L=['Vent '+sh,REC_WS+' nd · coef '+REC_COEF,'PM '+(RECSEL.tide>0?'+':'−')+'3 h','météo évolutive'];
+  recCtrTxt.forEach((t,i)=>t.textContent=L[i]);
+  const box=document.getElementById('recTop');box.textContent='';
+  const list=recList(key),pb=recPB(key);
+  if(!list.length){const d=document.createElement('div');d.className='none';d.textContent=RECALL?'Pas encore de record dans ce secteur. À toi d’ouvrir le bal !':'Chargement des records…';box.appendChild(d);}
+  else{
+    const a=document.createElement('div');a.className='r1 num';a.textContent=fmt(list[0].t);
+    const an=document.createElement('div');an.className='r1n';an.textContent=list[0].p;box.append(a,an);
+    list.slice(1,3).forEach((e,i)=>{const r=document.createElement('div');r.className='rn';const k=document.createElement('i');k.className='rk';k.textContent=(i+2)+'.';
+      const t=document.createElement('b');t.textContent=fmt(e.t);const n=document.createElement('span');n.textContent=e.p;r.append(k,t,n);box.appendChild(r);});
+  }
+  if(pb&&pb.t&&!list.slice(0,3).some(e=>Math.abs(e.t-pb.t)<1)){const d=document.createElement('div');d.className='pb';d.textContent='Ton meilleur temps : '+fmt(pb.t);box.appendChild(d);}
+  document.getElementById('recGo').textContent=list.length?'Défier le record':'Ouvrir ce record';
+}
+async function recStart(){
+  const key=recKey(RECSEL.dir,RECSEL.tide),btn=document.getElementById('recGo');btn.disabled=true;
+  REC={key,dir:RECSEL.dir,tide:RECSEL.tide,seed:recSeed(RECSEL.dir,RECSEL.tide),trk:[],ghosts:[],optBak:Object.assign({},OPT)};
+  // fantômes : le record n°1 (en ligne) et ton meilleur temps (sur cet appareil)
+  const list=recList(key);
+  if(list[0]){try{const r=await fetch(REC_TRK+'/'+key+'/'+list[0].id+'.json',{cache:'no-store'});const o=r.ok?await r.json():null;
+    if(o&&Array.isArray(o.trk)&&o.trk.length>2)REC.ghosts.push({trk:o.trk,col:'#5c677d',name:'Record · '+list[0].p,t:list[0].t,rec:true});}catch(e){}}
+  const pb=recPB(key);if(pb&&Array.isArray(pb.trk)&&pb.trk.length>2&&!(list[0]&&Math.abs(pb.t-list[0].t)<1))REC.ghosts.push({trk:pb.trk,col:'#b0287e',name:'Ton record',t:pb.t});
+  btn.disabled=false;
+  OPT.coef=String(REC_COEF);OPT.start=String(REC.tide);OPT.wdir=String(REC.dir);OPT.wspd=String(REC_WS);OPT.met='evol';
+  newGame();
+  toast(REC.ghosts.length?'Mode record : '+REC.ghosts.length+' fantôme'+(REC.ghosts.length>1?'s':'')+' au départ':'Mode record : premier temps de ce secteur');
+}
+function recNewGame(){S.bots=[];REC.trk=[];REC.lastT=null;}
+function recLeave(){if(!REC)return;Object.assign(OPT,REC.optBak);REC=null;document.getElementById('recDelta').textContent='';document.getElementById('recRes').hidden=true;document.getElementById('lb').hidden=false;}
+function ghostAt(trk,tt){
+  if(tt<=trk[0][0])return trk[0];if(tt>=trk[trk.length-1][0])return trk[trk.length-1];
+  let lo=0,hi=trk.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(trk[m][0]<=tt)lo=m;else hi=m;}
+  const a=trk[lo],b=trk[hi],f=(tt-a[0])/((b[0]-a[0])||1);
+  return [tt,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f,(a[3]+angDiff(b[3],a[3])*f+360)%360,a[4]+(b[4]-a[4])*f];
+}
+function ghostTimeAt(trk,w){ // instant où le fantôme avait fait la même part du tour
+  if(w<=trk[0][4])return trk[0][0];
+  for(let i=1;i<trk.length;i++)if(trk[i][4]>=w){const a=trk[i-1],b=trk[i],f=(w-a[4])/((b[4]-a[4])||1);return a[0]+(b[0]-a[0])*f;}
+  return null;
+}
+let recDT=0;
+function recDrawGhosts(toS){
+  if(!REC||S.signalT==null)return;const tt=S.t-S.signalT;if(tt<0)return;
+  for(const g of REC.ghosts){const q=ghostAt(g.trk,tt);const w=windAtPos(q[1],q[2],S.t);const awa=angDiff(w.dir,q[3]),opt=interp(TRIM_A,TRIM_B,Math.abs(awa));
+    const p=toS(q[1],q[2]);ctx.save();ctx.globalAlpha=.42;drawAnyBoat(p[0],p[1],{x:q[1],y:q[2],hdg:q[3],awa,sheet:opt,opt,col:g.col,stw:4});ctx.restore();
+    ctx.save();ctx.font='600 12px Barlow,system-ui,sans-serif';ctx.textAlign='center';ctx.lineJoin='round';ctx.lineWidth=3.5;ctx.strokeStyle='rgba(255,255,255,.85)';
+    const ty=p[1]-Math.max(16,HL*S.zoom*1.5)-6;ctx.globalAlpha=.85;ctx.strokeText(g.name,p[0],ty);ctx.fillStyle=g.col;ctx.fillText(g.name,p[0],ty);ctx.restore();}
+  const now=performance.now();if(now-recDT<400)return;recDT=now;
+  const el=document.getElementById('recDelta');const g=REC.ghosts[0];
+  if(!g||!S.started||S.finished||Math.abs(S.wind)<.15){el.textContent='';return;}
+  const tg=ghostTimeAt(g.trk,Math.abs(S.wind));if(tg==null){el.textContent='';return;}
+  const d=Math.round(tt+S.penalty-tg);el.className=d<=0?'ahead':'behind';
+  el.textContent=(d<=0?'−':'+')+fmt(Math.abs(d)).replace(/^0:/,'')+(g.rec?' sur le record':' sur ton record');
+}
+async function recFinish(tot){
+  if(!REC)return;const key=REC.key;REC.trk.push([Math.round(tot),Math.round(S.x*10)/10,Math.round(S.y*10)/10,Math.round(S.hdg),Math.round(Math.abs(S.wind)*1000)/1000]);
+  document.getElementById('lb').hidden=true;const box=document.getElementById('recRes');box.hidden=false;
+  const msg=document.getElementById('recResMsg'),msg2=document.getElementById('recResMsg2'),form=document.getElementById('recForm'),ol=document.getElementById('recList');
+  msg2.textContent='';ol.textContent='';form.hidden=true;
+  // meilleur temps personnel, gardé sur cet appareil avec sa trajectoire
+  const pb=recPB(key);let pbTxt='';
+  if(!pb||tot<pb.t){try{localStorage.setItem('tim-recpb-'+key,JSON.stringify({t:Math.round(tot),trk:REC.trk}));}catch(e){}pbTxt=pb?'Nouveau meilleur temps personnel ('+fmt(pb.t-tot).replace(/^0:/,'')+' de mieux).':'';}
+  // classement résumé
+  const rows=[{name:'Toi',t:tot,col:'#e2583e'}].concat(REC.ghosts.map(g=>({name:g.name,t:g.t,col:g.col}))).sort((a,b)=>a.t-b.t);
+  const rb=document.getElementById('resBots');if(rb){rb.textContent='';const o=document.createElement('ol');
+    rows.forEach(r=>{const li=document.createElement('li');if(r.name==='Toi')li.className='me';const dt=document.createElement('i');dt.style.background=r.col;li.append(dt,document.createTextNode(r.name));
+      const tm=document.createElement('span');tm.className='tm';tm.textContent=fmt(r.t);li.appendChild(tm);o.appendChild(li);});rb.appendChild(o);}
+  document.getElementById('resText').textContent=S.penalty?('Pénalités incluses : '+Math.round(S.penalty/60)+' min.'):'';
+  msg.textContent='Chargement des records…';
+  RECLOAD=false;await recLoad();
+  const list=recList(key);const rank=list.filter(e=>e.t<=tot).length;
+  if(rank<3){
+    msg.textContent=(rank===0?(list.length?'Nouveau record ! ':'Premier record de ce secteur ! '):'Tu entres dans le top 3 : '+(rank+1)+'e ! ')+pbTxt;
+    document.getElementById('resTitle').textContent=rank===0?'Nouveau record':'Top 3';
+    form.hidden=false;const nm=document.getElementById('recName');try{nm.value=localStorage.getItem('tim-pseudo')||'';}catch(e){}
+    const sb=document.getElementById('recSend');sb.disabled=false;sb.textContent='Enregistrer mon record';REC.pending={t:Math.round(tot),trk:REC.trk,key};
+  }else{
+    msg.textContent='Il te manque '+fmt(tot-list[2].t).replace(/^0:/,'')+' pour entrer dans le top 3. '+pbTxt;
+    document.getElementById('resTitle').textContent=pbTxt?'Record personnel':'Arrivé';
+  }
+  recShowList(list,null);
+}
+function recShowList(list,myId){const ol=document.getElementById('recList');ol.textContent='';
+  list.slice(0,3).forEach((e,i)=>{const li=document.createElement('li');if(e.id===myId)li.className='me';
+    const rk=document.createElement('span');rk.className='rk';rk.textContent=(i+1)+'.';const nm=document.createElement('span');nm.className='nm';nm.textContent=e.p;
+    const tm=document.createElement('span');tm.className='tm';tm.textContent=fmt(e.t);li.append(rk,nm,tm);ol.appendChild(li);});}
+(function(){
+  const form=document.getElementById('recForm'),nm=document.getElementById('recName'),sb=document.getElementById('recSend'),m2=document.getElementById('recResMsg2');
+  nm.addEventListener('keydown',e=>e.stopPropagation());
+  form.addEventListener('submit',async e=>{e.preventDefault();if(!REC||!REC.pending)return;
+    const p=nm.value.replace(/\s+/g,' ').trim().slice(0,20);if(!p){m2.textContent='Indique un pseudo.';nm.focus();return;}
+    try{localStorage.setItem('tim-pseudo',p);}catch(x){}
+    const P=REC.pending;sb.disabled=true;sb.textContent='Envoi…';
+    try{
+      const r=await fetch(REC_URL+'/'+P.key+'.json',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({p,t:P.t,d:Date.now()})});
+      if(!r.ok)throw new Error('http '+r.status);const id=(await r.json()).name;
+      await fetch(REC_TRK+'/'+P.key+'/'+id+'.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({trk:P.trk})});
+      REC.pending=null;sb.textContent='Record enregistré';nm.disabled=true;m2.textContent='Ton fantôme attend les prochains challengers.';
+      RECLOAD=false;await recLoad();recShowList(recList(P.key),id);
+    }catch(err){sb.disabled=false;sb.textContent='Réessayer';m2.textContent='Envoi impossible (pas de connexion ?).';}
+  });
+  recLoad();recRender();
+})();
+
+function showMenu(){if(NET)netLeave();if(REC)recLeave();if(!RECLOAD)recLoad();S.running=false;document.getElementById('menu').style.display='flex';document.getElementById('setup').style.display='block';document.getElementById('result').style.display='none';showRecord();}
 
 function newGame(){
-  S.seed=NET&&NET.cfg?NET.cfg.seed:(Math.random()*2147483647)|0;
+  S.seed=NET&&NET.cfg?NET.cfg.seed:(REC?REC.seed:(Math.random()*2147483647)|0);
   S.coef=+OPT.coef;S.tOff=+OPT.start*3600;
   S.gustK=1;
   S.wdir=OPT.wdir==='rnd'?Math.round(Math.random()*16)*22.5:+OPT.wdir;S.wspd=+OPT.wspd;S.siteDir=S.wdir;buildSite();S.tacI=null;
@@ -927,6 +1130,7 @@ function newGame(){
   S.started=false;S.tStart=0;S.wind=0;S.prevAng=null;S.penalty=0;S.finished=false;
   S.track=[];S.trackT=0;S.grounded=false;S.zoom=S.zoom||(MOB?2:2.6);S.showCur=S.showCur??true;S.showTac=S.showTac??true;S.showWind=S.showWind??true;S.gusts=[];S.chart=false;S.shoal=S.shoal??true;S.auto=true;clearWake();initBots();S.phase='pre';S.tsUser=S.tsUser??40;S.ts=PRE_TS;S.preEnd=S.t+CD_REAL*PRE_TS;S.signalT=null;S.needReturn=false;S.pen=null;S.myFin=null;S.cdShown=-1;for(let i=0;i<GUST_N;i++)S.gusts.push(spawnGust(true,false,i,0));for(let i=0;i<LULL_N;i++)S.gusts.push(spawnGust(true,true,i,0));initMeteo();
   if(NET&&NET.cfg)netNewGame();
+  if(REC)recNewGame();
   S.lastDryH=-99;S.lastDryDraft=0;S.paused=false;S.awaPrev=null;
   S.camX=S.x;S.camY=S.y;S.running=true;S.cfg=cfgKey();
   document.getElementById('menu').style.display='none';
@@ -1033,6 +1237,7 @@ function simStep(dt,rud,di){
   S.t+=dt;
   // track
   if(S.t-S.trackT>6){S.track.push([S.x,S.y]);S.trackT=S.t;if(S.track.length>4000)S.track.shift();}
+  if(REC&&S.started&&!S.finished&&S.t-(REC.lastT||-1e9)>=5){REC.lastT=S.t;REC.trk.push([Math.round(S.t-S.signalT),Math.round(S.x*10)/10,Math.round(S.y*10)/10,Math.round(S.hdg),Math.round(Math.abs(S.wind)*1000)/1000]);}
   // instruments
   const sog=Math.hypot(vx,vy)/KN*(moved?1:0);
   IN={stw:S.stw,sog,cog:(Math.atan2(vx,-vy)*180/Math.PI+360)%360,twa,awa,tws:w.spd,twd:w.dir,cur:c,dep:d1>-50?Math.max(d0,-9)-S.draft:-9,opt,trimD:dl,aws};
@@ -1047,7 +1252,7 @@ function finish(){
   const tot=S.t-S.signalT+S.penalty;S.myFin=tot;if(NET&&NET.cfg)netSend(true);const k=S.cfg;const prev=getRecs()[k];
   const isRec=!prev||tot<prev;if(isRec)setRec(k,tot);
   document.getElementById('resTime').textContent=fmt(tot);botsResults(tot);S.track.push([S.x,S.y]);renderRecap(tot);
-  const rk=fleetRank();lbPrepare(tot,rk[0]);document.getElementById('resTitle').textContent=(rk[0]===1?'Victoire':'Arrivé '+rk[0]+'e')+' sur '+rk[1];
+  const rk=fleetRank();lbPrepare(tot,rk[0]);if(REC)setTimeout(()=>recFinish(tot),0);document.getElementById('resTitle').textContent=(rk[0]===1?'Victoire':'Arrivé '+rk[0]+'e')+' sur '+rk[1];
   const sens0=S.wind<0?'dans le sens inverse des aiguilles d\u2019une montre':'dans le sens des aiguilles d\u2019une montre';
   document.getElementById('resText').textContent=(S.penalty?('Pénalités incluses : '+Math.round(S.penalty/60)+' min. '):'')+(prev&&!isRec?('Record à battre : '+fmt(prev)+'.'):'');
   setTimeout(()=>{document.getElementById('menu').style.display='flex';document.getElementById('setup').style.display='none';document.getElementById('result').style.display='block';},700);
@@ -1830,6 +2035,7 @@ function stepBots(dt,di){
 }
 function botProgress(b){return b.fin!=null?1:(b.started?Math.min(1,Math.abs(b.wind)/(2*Math.PI)):0);}
 function drawBots(toS){
+  if(REC)recDrawGhosts(toS);
   for(const b of (S.bots||[])){const q=toS(b.x,b.y);drawAnyBoat(q[0],q[1],b);}
   if(NET)for(const b of NET.boats){const q=toS(b.x,b.y);drawAnyBoat(q[0],q[1],b);
     ctx.save();ctx.font='600 13px Barlow,system-ui,sans-serif';ctx.textAlign='center';ctx.lineJoin='round';ctx.lineWidth=3.5;ctx.strokeStyle='rgba(255,255,255,.9)';
@@ -1961,7 +2167,7 @@ function renderRecap(tot){
   for(const [k,v] of items){const d=document.createElement('div');const b=document.createElement('b');b.textContent=v;const sp=document.createElement('span');sp.textContent=k;d.append(b,sp);el.appendChild(d);}
   // carte
   const cvR=document.getElementById('recapMap'),c=cvR.getContext('2d'),CWr=cvR.width,CHr=cvR.height;
-  const tracks=[{pts:S.track,col:'#e2583e',w:5}].concat((S.bots||[]).concat(NET?NET.all:[]).filter(b=>b.trk&&b.trk.length>1).map(b=>({pts:b.trk,col:b.col,w:2.6})));
+  const tracks=[{pts:S.track,col:'#e2583e',w:5}].concat(REC?REC.ghosts.map(g=>({pts:g.trk.map(q=>[q[1],q[2]]),col:g.col,w:2.4})):[],(S.bots||[]).concat(NET?NET.all:[]).filter(b=>b.trk&&b.trk.length>1).map(b=>({pts:b.trk,col:b.col,w:2.6})));
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
   for(const t of tracks)for(const p of t.pts){x0=Math.min(x0,p[0]);y0=Math.min(y0,p[1]);x1=Math.max(x1,p[0]);y1=Math.max(y1,p[1]);}
   x0=Math.min(x0,LINE_B.x);x1=Math.max(x1,LINE_A.x);
