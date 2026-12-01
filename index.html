@@ -226,6 +226,7 @@ body.mob:not(.trimrow) #badges{bottom:calc(194px + env(safe-area-inset-bottom,0p
 /* menu trop haut : on le centre sans couper le haut */
 #menu{align-items:flex-start}
 #menu>.card{margin-block:auto}
+#zoomMob.off{display:none!important}
 .menuFoot{margin:18px 0 0;padding-top:12px;border-top:1px solid var(--line);font-size:13px;line-height:1.45;color:var(--ink-soft)}
 .menuFoot a{color:inherit;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
 .menuFoot a:hover{color:var(--ink)}
@@ -355,7 +356,7 @@ body.mob #toast{font-size:22px;top:30%}
   <div class="trow" id="trimRow"><button data-k="in">Border</button><button data-k="auto" id="autoMob">Auto</button><button data-k="out">Choquer</button></div>
   <div class="trow big"><button data-k="left">◀ Bâbord</button><button data-k="right">Tribord ▶</button></div>
 </div>
-<div id="zoomMob" class="mobOnly"><button type="button" data-z="in" aria-label="Zoomer">+</button><button type="button" data-z="out" aria-label="Dézoomer">−</button></div>
+<div id="zoomMob" class="mobOnly off"><button type="button" data-z="in" aria-label="Zoomer">+</button><button type="button" data-z="out" aria-label="Dézoomer">−</button></div>
 <button id="sheetBtn" class="mobOnly" aria-label="Réglages" aria-expanded="false">≡</button>
 
 <div id="toast"></div>
@@ -1462,6 +1463,7 @@ let last=performance.now();
 function loop(now){
   let dt=Math.min(0.05,(now-last)/1000);last=now;
   if(NET)netTick(dt);
+  {const z=document.getElementById('zoomMob');if(z)z.classList.toggle('off',!S.running);}   // zoom affiché seulement pendant la course
   if(S.running){
     if(NET&&NET.cfg)S.paused=false;
     if(!S.paused)step(dt);
