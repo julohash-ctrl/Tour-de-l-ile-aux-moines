@@ -1710,6 +1710,10 @@ function stepBots(dt,di){
         let ux=tx-b.x,uy=ty-b.y;const ul=Math.hypot(ux,uy)||1;ux/=ul;uy/=ul;
         const side=Math.sign(angDiff(w.dir,b.hdg))||1;let best=null,bestV=-1e9;
         const curSafe=waterDepth(b.x+Math.sin(rad(b.hdg))*40,b.y-Math.cos(rad(b.hdg))*40,t)>DRAFT+.5;
+        const c0=curAt(b.x,b.y,t);   // courant sous le bateau : il fait dériver la route réelle
+        if(!b.pref||t-b.pref.t>=600){b.slow=!!b.pref&&b.i-b.pref.i<3;b.pref={t,i:b.i};}   // moins de 3 points de route en 10 min : il piétine
+        const stall=S.phase==='race'&&b.started&&mode==='route'&&(b.slow||t-b.lastProg>600);   // bloqué : il finit par voir le courant
+        const curK=stall?1:b.cur;
         for(let h=0;h<360;h+=4){
           const sx=Math.sin(rad(h)),sy=-Math.cos(rad(h));
           const m1=b.dm1??.4,m2=b.dm2??.3;
@@ -1719,7 +1723,10 @@ function stepBots(dt,di){
           let wsp=0,wdx=0,wdy=0;for(const L of b.look){const q=L?windAtPos(b.x+sx*L,b.y+sy*L,t,b):w;wsp+=q.spd;wdx+=Math.sin(rad(q.dir));wdy+=Math.cos(rad(q.dir));}
           wsp/=b.look.length;const wdir=(Math.atan2(wdx,wdy)*180/Math.PI+360)%360,tw=angDiff(wdir,h);
           const sp=polarSpd(Math.abs(tw),wsp);if(sp<.3)continue;
-          const c=curAt(ax,ay,t);let v=(sp*sx+c[0]*b.cur)*ux+(sp*sy+c[1]*b.cur)*uy;
+          // sinon le courant le pousse sur les bancs pendant qu'il croit faire route
+          {const gvx=sp*sx+c0[0],gvy=sp*sy+c0[1],gl=Math.hypot(gvx,gvy);
+           if(gl>.2){const gx=gvx/gl,gy=gvy/gl;if(waterDepth(b.x+gx*18,b.y+gy*18,t)<DRAFT+m1||waterDepth(b.x+gx*40,b.y+gy*40,t)<DRAFT+m2)continue;}}
+          const c=curAt(ax,ay,t);let v=(sp*sx+c[0]*curK)*ux+(sp*sy+c[1]*curK)*uy;
           if(mode==='hold')v=Math.min(v,1.5)-Math.abs(sp-2.5)*.15;
           if((Math.sign(tw)||1)!==side){v-=(Math.abs(tw)<100?1:.6)*b.tc;}
           v-=Math.abs(angDiff(h,b.hdg))*.0012;
@@ -1735,7 +1742,7 @@ function stepBots(dt,di){
         b.plan=best??bearingTo(b.x,b.y,tx,ty);
         const ps=Math.sign(angDiff(w.dir,b.plan))||1;if(b.planSide!==undefined&&ps!==b.planSide)b.lastSwitch=t;b.planSide=ps;
         // contre-courant : si on recule malgré le meilleur cap, on mouille et on attend que le courant faiblisse
-        if(S.phase==='race'&&b.started&&mode==='route'&&b.anchorSkill){
+        if(S.phase==='race'&&b.started&&mode==='route'&&(b.anchorSkill||stall)){
           if(b.anchored){if(bestV>.25||t-b.anchorT0>900)b.anchored=false;}
           else if(!b.pen&&bestV<-.05){b.slowT=(b.slowT||0)+b.replan;if(b.slowT>45){b.anchored=true;b.anchorT0=t;b.slowT=0;}}
           else b.slowT=0;
