@@ -428,7 +428,7 @@ body.mob #toast{font-size:22px;top:30%}
         <div class="olRow"><button id="olCreate" class="olBtn2" type="button">Créer une course</button><span class="olOr">ou</span><input id="olCode" maxlength="4" placeholder="CODE" aria-label="Code de la course" autocapitalize="characters" autocomplete="off" spellcheck="false"><button id="olJoin" class="olBtn2" type="button">Rejoindre</button></div>
         <p class="lbMsg" id="olMsg"></p></div>
       <div class="records"><h2>Records à battre</h2>
-        <p class="olHint">Seul contre le fantôme du record. Vent de 20 nd, coefficient 110 et météo évolutive, la même pour tous dans chaque secteur.</p>
+        <p class="olHint">Seul contre le fantôme du record. Vent de 20 nd, coefficient 70 et météo évolutive, la même pour tous dans chaque secteur.</p>
         <div class="recTide" role="radiogroup" aria-label="Heure du départ"><button type="button" data-t="-3">Départ PM −3 h</button><button type="button" data-t="3">Départ PM +3 h</button></div>
         <div class="recWrap"><div id="recRose"></div><div class="recTop" id="recTop" aria-live="polite"></div></div>
         <div class="olRow"><button id="recGo" class="olBtn" type="button">Défier le record</button></div>
@@ -967,10 +967,10 @@ function netLeave(){
 // ---------- records à battre : 8 secteurs de vent × 2 heures de départ, seul contre le fantôme ----------
 const REC_URL=NET_DB+'/records',REC_TRK=NET_DB+'/recTrk';
 const REC_SECS=[[0,'N','nord'],[45,'NE','nord-est'],[90,'E','est'],[135,'SE','sud-est'],[180,'S','sud'],[225,'SO','sud-ouest'],[270,'O','ouest'],[315,'NO','nord-ouest']];
-const REC_COEF=110,REC_WS=20;
+const REC_COEF=70,REC_WS=20;
 let REC=null,RECSEL={dir:270,tide:-3},RECALL=null,RECLOAD=false;
 try{const v=JSON.parse(localStorage.getItem('tim-recsel')||'null');if(v&&REC_SECS.some(q=>q[0]===v.dir)&&(v.tide===3||v.tide===-3))RECSEL=v;}catch(e){}
-const recKey=(d,t)=>'w'+d+(t>0?'p':'m')+Math.abs(t);
+const recKey=(d,t)=>'c'+REC_COEF+'w'+d+(t>0?'p':'m')+Math.abs(t);
 const recSeed=(d,t)=>90001+d*13+(t>0?7:0);
 const recName=d=>(REC_SECS.find(q=>q[0]===d)||[0,'','?'])[2];
 function recList(key){const o=RECALL&&RECALL[key];if(!o)return [];
