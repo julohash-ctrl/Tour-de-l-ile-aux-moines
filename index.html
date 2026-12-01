@@ -223,6 +223,9 @@ body.mob:not(.trimrow) #badges{bottom:calc(194px + env(safe-area-inset-bottom,0p
 #zoomMob{position:fixed;right:8px;top:50%;transform:translateY(-50%);flex-direction:column;gap:10px;z-index:4}
 #zoomMob button{width:44px;height:44px;border-radius:50%;border:1px solid rgba(20,40,58,.22);background:rgba(255,255,255,.28);color:var(--ink);font:500 24px/1 var(--sans);padding:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 #zoomMob button:active{background:rgba(255,255,255,.6)}
+/* menu trop haut : on le centre sans couper le haut */
+#menu{align-items:flex-start}
+#menu>.card{margin-block:auto}
 .menuFoot{margin:18px 0 0;padding-top:12px;border-top:1px solid var(--line);font-size:13px;line-height:1.45;color:var(--ink-soft)}
 .menuFoot a{color:inherit;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
 .menuFoot a:hover{color:var(--ink)}
