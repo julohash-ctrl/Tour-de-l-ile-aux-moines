@@ -1519,8 +1519,47 @@ const ROUTES_TIDE={"1.0":[[1030,936],[1045,918],[1050,896],[1052,874],[1052,852]
 const RVAR=[{T:2,pts:ROUTE}].concat(['1.0','0.0'].map(k=>({T:+k,pts:ROUTES_TIDE[k]}))).map(r=>{
   const wp=[...r.pts].reverse().concat([[1035,1080]]);const fr=[0];let L=0;
   for(let i=1;i<wp.length;i++){L+=Math.hypot(wp[i][0]-wp[i-1][0],wp[i][1]-wp[i-1][1]);fr.push(L);}
-  return {T:r.T,wp,fr:fr.map(v=>v/L)};
+  return {T:r.T,wp,fr:fr.map(v=>v/L),ang:routeAng(wp)};
 });
+function routeAng(wp){const a=[0];let acc=0,prev=Math.atan2(wp[0][1]-CENTER.y,wp[0][0]-CENTER.x);
+  for(let i=1;i<wp.length;i++){const an=Math.atan2(wp[i][1]-CENTER.y,wp[i][0]-CENTER.x);let d=an-prev;if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;acc+=d;prev=an;a.push(Math.abs(acc));}
+  return a;}
+// ---------- routage : plus court chemin en temps (vent, courant, hauteur d'eau) vers une porte située plus loin sur le parcours ----------
+const PG=12,PGW=Math.ceil(WW/PG),PGH=Math.ceil(WH/PG);let PCD=null;
+const PDIR=[[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1],[2,1],[1,2],[-1,2],[-2,1],[-2,-1],[-1,-2],[1,-2],[2,-1]];
+function planInit(){PCD=new Float32Array(PGW*PGH);for(let j=0;j<PGH;j++)for(let i=0;i<PGW;i++){
+  // cote la plus haute (fond le moins profond) dans la maille : prudent
+  let m=99;for(const[a,c] of [[.5,.5],[.15,.15],[.85,.15],[.15,.85],[.85,.85]]){const v=cellCD((i+a)*PG,(j+c)*PG);if(v<m)m=v;}PCD[j*PGW+i]=m;}}
+function planPath(b,t){
+  if(!PCD)planInit();
+  const R=b.RV||RVAR,r=R[b.rk]||R[0],p=Math.abs(b.wind);
+  let g=r.ang.findIndex(a=>a>=p+(b.horizon||1.1));if(g<0)g=r.wp.length-1;
+  const gx=Math.floor(r.wp[g][0]/PG),gy=Math.floor(r.wp[g][1]/PG),sx=Math.floor(b.x/PG),sy=Math.floor(b.y/PG);
+  if(sx<0||sy<0||sx>=PGW||sy>=PGH)return null;
+  const w=windAt(t),bv=bestVMG(w.spd);
+  // vitesse fond possible dans chaque direction sans courant (virements et empannages compris)
+  const SD=PDIR.map(([dx,dy])=>{const L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L;let best=0;
+    for(let h=0;h<360;h+=5){const sp=polarSpd(Math.abs(angDiff(w.dir,h)),w.spd);const v=sp*(Math.sin(rad(h))*ux-Math.cos(rad(h))*uy);if(v>best)best=v;}
+    const dw=Math.abs(angDiff(w.dir,(Math.atan2(ux,-uy)*180/Math.PI+360)%360));if(dw<bv.up.a-2||dw>bv.dn.a+2)best*=.9;
+    return [ux,uy,best,L*PG];});
+  const N=PGW*PGH,T=new Float64Array(N).fill(Infinity),par=new Int32Array(N).fill(-1),done=new Uint8Array(N);
+  const heap=[];const push=(k,v)=>{heap.push([v,k]);let i=heap.length-1;while(i>0){const q=(i-1)>>1;if(heap[q][0]<=heap[i][0])break;[heap[q],heap[i]]=[heap[i],heap[q]];i=q;}};
+  const pop=()=>{const top=heap[0],last=heap.pop();if(heap.length){heap[0]=last;let i=0;for(;;){const l=2*i+1,rr=l+1;let m=i;if(l<heap.length&&heap[l][0]<heap[m][0])m=l;if(rr<heap.length&&heap[rr][0]<heap[m][0])m=rr;if(m===i)break;[heap[m],heap[i]]=[heap[i],heap[m]];i=m;}}return top;};
+  const s0=sy*PGW+sx,goal=gy*PGW+gx,need=DRAFT+(b.dmPlan??.6),ck=1;
+  T[s0]=t;push(s0,t);let found=-1,n=0;
+  while(heap.length&&n<60000){const [tt,k]=pop();if(done[k])continue;done[k]=1;n++;
+    const i=k%PGW,j=(k-i)/PGW;if(Math.abs(i-gx)<=2&&Math.abs(j-gy)<=2){found=k;break;}
+    const c=curAt((i+.5)*PG,(j+.5)*PG,tt),th=tideH(tt);
+    for(let d=0;d<16;d++){const ni=i+PDIR[d][0],nj=j+PDIR[d][1];if(ni<0||nj<0||ni>=PGW||nj>=PGH)continue;const nk=nj*PGW+ni;if(done[nk])continue;
+      if(PCD[nk]+th<need)continue;
+      if(d>=8){const mi=i+Math.round(PDIR[d][0]/2),mj=j+Math.round(PDIR[d][1]/2);if(PCD[mj*PGW+mi]+th<need)continue;}
+      const D=SD[d],v=D[2]+ck*(c[0]*D[0]+c[1]*D[1]);if(v<.3)continue;
+      const nt=tt+D[3]*MPP/(v*KN);if(nt<T[nk]){T[nk]=nt;par[nk]=k;push(nk,nt);}}}
+  if(found<0)return null;
+  const path=[];for(let k=found;k>=0;k=par[k]){const i=k%PGW,j=(k-i)/PGW;path.push([(i+.5)*PG,(j+.5)*PG]);if(k===s0)break;}
+  path.reverse();path.push([r.wp[g][0],r.wp[g][1]]);
+  return {path,eta:T[found]-t,g};
+}
 function pickRoute(b,t){
   if(b.depthMargin==null)return 0;
   const h=Math.min(tideH(t),tideH(t+1800),tideH(t+3600));let k=0;
@@ -1536,7 +1575,7 @@ const FLEET_DEF=[
   // même polaire pour tous (100 %) : seule la façon de naviguer change
   // replan : délai entre deux décisions (s simulées) ; look : distances où le vent est anticipé (px) ; cur : prise en compte du courant ;
   // la : distance de visée sur la route ; tc : coût estimé d'un virement ; helm : erreur de barre (°) ; startVar : imprécision du départ (s)
-  {name:'Yann',  col:'#3a7bd5',gx:1110,hold:[1100,975],ace:true, depthMargin:.45,dm1:.25,dm2:.2,dmg:.6, anchorSkill:1,replan:6,look:[25,55],   cur:1,  la:120,tc:.55, helm:0,  trim:0, startVar:1},
+  {name:'Yann',  col:'#3a7bd5',gx:1110,hold:[1100,975],ace:true, depthMargin:.45,dm1:.25,dm2:.2,dmg:.6, anchorSkill:1,router:1,horizon:1.3,dmPlan:.5,replan:6,look:[25,55],   cur:1,  la:120,tc:.55, helm:0,  trim:0, startVar:1},
   {name:'Maël',  col:'#d9822b',gx:1060,hold:[1040,960],          depthMargin:.75,dm1:.3,dm2:.25,dmg:.8, anchorSkill:1,replan:6,look:[45],      cur:.75,la:120,tc:.55, helm:4,  trim:4, startVar:5},
   {name:'Soizic',col:'#2e9e6b',gx:1010,hold:[985,970],           replan:6,look:[20],      cur:.5, la:120,tc:.55,helm:7,  trim:7, startVar:8},
   {name:'Erwan', col:'#8e5cc4',gx:965, hold:[930,985],           replan:8,look:[0],       cur:.25,la:120,tc:.7, helm:10, trim:10,startVar:12,late:12}];
@@ -1695,10 +1734,16 @@ function stepBots(dt,di){
       if(t>=(b.nextRoute||0)){b.nextRoute=t+60;const k=pickRoute(b,t);if(k!==b.rk)switchRoute(b,k);}
       const n=b.wp.length;
       let bi=b.i,bd=1e9;for(let k=b.i;k<Math.min(n,b.i+14);k++){const d=Math.hypot(b.wp[k][0]-b.x,b.wp[k][1]-b.y);if(d<bd){bd=d;bi=k;}}
+      if(b.router){const r=(b.RV||RVAR)[b.rk],p=Math.abs(b.wind);let ia=r.ang.findIndex(a=>a>p);if(ia<0)ia=n-1;bi=Math.max(bi,Math.min(n-1,ia));}
       if(bi>b.i){b.i=bi;b.lastProg=t;}
       if(t-b.lastProg>3600&&b.i<n-1){b.i=Math.min(n-1,b.i+2);b.lastProg=t;const p0={x:b.x,y:b.y};b.x=b.wp[b.i][0];b.y=b.wp[b.i][1];b.stw=Math.max(b.stw,2.5);b.prevAng=Math.atan2(p0.y-CENTER.y,p0.x-CENTER.x);const an=Math.atan2(b.y-CENTER.y,b.x-CENTER.x);let da=an-b.prevAng;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;b.wind+=da;b.prevAng=an;}
       let j=b.i;while(j<n-1&&Math.hypot(b.wp[j][0]-b.x,b.wp[j][1]-b.y)<b.la)j++;
       tx=b.wp[j][0];ty=b.wp[j][1];
+      if(b.router&&b.i<n-6){
+        if(!b.rp||t>=b.rpNext||b.rpI>=b.rp.path.length-3){b.rp=planPath(b,t);b.rpI=0;b.rpNext=t+(b.replanRoute||240);}
+        if(b.rp){const P=b.rp.path;while(b.rpI<P.length-1&&Math.hypot(P[b.rpI][0]-b.x,P[b.rpI][1]-b.y)<30)b.rpI++;
+          let q=b.rpI;while(q<P.length-1&&Math.hypot(P[q][0]-b.x,P[q][1]-b.y)<b.la*.75)q++;tx=P[q][0];ty=P[q][1];}
+      }
     }
     let hdg;
     if(b.pen&&S.t-(b.pen.t0??S.t)>150){b.pen=null;b.timePen=(b.timePen||0)+60;}   // tour impossible (fonds, foule) : remplacé par 1 min de pénalité
@@ -1741,12 +1786,13 @@ function stepBots(dt,di){
             if(dd<HL*2.6){const kc=keepClear(Object.assign({},b,{hdg:h}),o).kc;v-=(kc&&kc.name===b.name)?3:.6;}}
           if(v>bestV){bestV=v;best=h;}
         }
+        if(best==null&&S.phase==='race'&&b.started){let bd=-99;for(let h=0;h<360;h+=15){const d2=waterDepth(b.x+Math.sin(rad(h))*25,b.y-Math.cos(rad(h))*25,t);if(d2>bd){bd=d2;best=h;}}bestV=0;}
         b.plan=best??bearingTo(b.x,b.y,tx,ty);
         const ps=Math.sign(angDiff(w.dir,b.plan))||1;if(b.planSide!==undefined&&ps!==b.planSide)b.lastSwitch=t;b.planSide=ps;
         // contre-courant : si on recule malgré le meilleur cap, on mouille et on attend que le courant faiblisse
         if(S.phase==='race'&&b.started&&mode==='route'&&(b.anchorSkill||stall)){
-          if(b.anchored){if(bestV>.25||t-b.anchorT0>900)b.anchored=false;}
-          else if(!b.pen&&bestV<-.05){b.slowT=(b.slowT||0)+b.replan;if(b.slowT>45){b.anchored=true;b.anchorT0=t;b.slowT=0;}}
+          if(b.anchored){if(bestV>.25||t-b.anchorT0>900||Math.hypot(c0[0],c0[1])<.5)b.anchored=false;}
+          else if(!b.pen&&bestV<-.05&&Math.hypot(c0[0],c0[1])>.8){b.slowT=(b.slowT||0)+b.replan;if(b.slowT>45){b.anchored=true;b.anchorT0=t;b.slowT=0;}}
           else b.slowT=0;
         }
       }
