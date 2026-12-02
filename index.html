@@ -1906,18 +1906,22 @@ function onSignal(){
   for(const b of S.bots)if(ocs(b))b.needReturn=true;
 }
 // franchissement de ligne commun au joueur et aux concurrents
+function bowPt(p,hdg){return {x:p.x+Math.sin(rad(hdg))*HL*1.05,y:p.y-Math.cos(rad(hdg))*HL*1.05};}
 function boatLine(b,p1,p2,onStart,onFinish){
   // rappelé : libéré dès que toute la coque est revenue au nord de la ligne
   if(b.needReturn&&!b.started&&S.phase==='race'&&!hullOver(b)){b.needReturn=false;if(b.isP)toast('Revenu : tu peux prendre le départ');}
+  // arrivée : c'est l'étrave qui coupe la ligne
+  if(b.started&&S.phase==='race'){
+    if(segInt(bowPt(p1,b.hdg||0),bowPt(p2,b.hdg||0),LINE_A,LINE_B)&&Math.abs(b.wind)>2*Math.PI*.9){if(b.pen){if(b.isP)toast('Fais ton tour de pénalité avant de finir');return;}onFinish&&onFinish();}
+    return;
+  }
   if(!segInt(p1,p2,LINE_A,LINE_B))return;
   const south=p2.y>p1.y;
   if(S.phase!=='race'){return;}
   if(!b.started){
     if(b.needReturn)return;
     if(south){b.started=true;b.wind=0;onStart&&onStart();}
-    return;
   }
-  if(Math.abs(b.wind)>2*Math.PI*.9){if(b.pen){if(b.isP)toast('Fais ton tour de pénalité avant de finir');return;}onFinish&&onFinish();}
 }
 // --- pilotage des concurrents ---
 function stepBots(dt,di){
