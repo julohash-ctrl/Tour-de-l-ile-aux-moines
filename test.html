@@ -158,6 +158,13 @@ button.badge{font:500 14px var(--sans);color:var(--ink);text-align:left;cursor:p
 
 #cdBig{position:fixed;left:50%;top:calc(70px + env(safe-area-inset-top,0px));transform:translateX(-50%);font-size:58px;font-weight:700;color:var(--ink);text-shadow:0 1px 0 rgba(255,255,255,.8),0 0 18px rgba(255,255,255,.7);pointer-events:none;display:none}
 #cdBig.go{color:#2e9e6b}
+#recPlace{left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));width:min(380px,calc(100vw - 24px));padding:12px 16px 14px;z-index:20}
+#recPlace b{font-family:var(--cond);font-size:22px;font-weight:700}
+#recPlace p{margin:4px 0 10px;font-size:14px;line-height:1.4;color:var(--ink-soft)}
+#recPos{width:100%;accent-color:var(--ink);margin:0}
+#recPlace .rpLbl{display:flex;justify-content:space-between;font-size:12px;color:var(--ink-soft);margin:2px 0 10px}
+#recPlaceGo{width:100%;font:600 16px var(--sans);color:var(--vellum);background:var(--ink);border:0;border-radius:6px;padding:11px 14px;cursor:pointer}
+#recPlaceGo:focus-visible{outline:2px solid var(--magenta);outline-offset:2px}
 .chk{display:flex;gap:8px;align-items:center;margin-top:18px;font-size:14.5px;cursor:pointer}
 #botsLine{font-size:13px;color:var(--ink-soft);margin-top:4px;display:flex;flex-direction:column;gap:2px}
 #botsLine .b{display:flex;align-items:center;gap:6px}
@@ -410,6 +417,13 @@ body.mob #toast{font-size:22px;top:30%}
 </div>
 <div id="netTag" aria-live="polite"></div>
 <div id="cdBig" class="num" aria-live="polite"></div>
+<div id="recPlace" class="panel" hidden role="dialog" aria-label="Départ lancé">
+  <b>Départ lancé</b>
+  <p>Choisis où couper la ligne : touche la ligne sur la carte ou glisse le curseur. Tu pourras orienter le bateau pendant le compte à rebours.</p>
+  <input type="range" id="recPos" min="0" max="100" value="50" aria-label="Position sur la ligne de départ">
+  <div class="rpLbl"><span>Ouest</span><span>Est</span></div>
+  <button type="button" id="recPlaceGo">Valider, départ dans 3 s</button>
+</div>
 
 <div id="menu">
   <div class="card">
@@ -640,6 +654,7 @@ addEventListener('keydown',e=>{
   else if(k==='+'||k==='='){S.zoom=Math.min(5,S.zoom*1.25);}
   else if(k==='-'||k==='_'){S.zoom=Math.max(.3,S.zoom/1.25);}
   else if(k===' '){e.preventDefault();if(NET&&NET.cfg)toast('Pas de pause en course en ligne');else{S.paused=!S.paused;toast(S.paused?'Pause':'Reprise');}}
+  else if(k==='enter'&&S.phase==='place'){recPlaceGo();}
   else if(k==='r'){tow();}
   else if(k==='escape'){showMenu();}
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();
@@ -1040,8 +1055,62 @@ async function recStart(){
   newGame();
   toast(REC.ghosts.length?'Mode record : '+REC.ghosts.length+' fantôme'+(REC.ghosts.length>1?'s':'')+' au départ':'Mode record : premier temps de ce secteur');
 }
-function recNewGame(){S.bots=[];REC.trk=[];REC.lastT=null;}
-function recLeave(){if(!REC)return;Object.assign(OPT,REC.optBak);REC=null;document.getElementById('recDelta').textContent='';document.getElementById('recRes').hidden=true;document.getElementById('lb').hidden=false;}
+function recNewGame(){S.bots=[];REC.trk=[];REC.lastT=null;
+  // départ lancé : le joueur choisit son point sur la ligne, puis 3-2-1
+  S.phase='place';S.ts=S.tsUser||40;S.stw=0;S.auto=true;
+  const u=REC.placeU??.5;document.getElementById('recPos').value=Math.round(u*100);recPlaceAt(u,true);
+  S.zoom=Math.max(.9,Math.min(2.4,.55*SW/240));
+  document.getElementById('recPlace').hidden=false;
+  setTimeout(()=>{const g=document.getElementById('recPlaceGo');if(g&&!MOB)g.focus({preventScroll:true});},50);
+}
+const RP_X0=LINE_B.x+16,RP_X1=LINE_A.x-16;
+function recBestHdg(){const w=windAtPos(S.x,S.y,S.t);let bh=180,bv=-1;
+  for(let h=90;h<=270;h+=2){const twa=Math.abs(angDiff(w.dir,h));if(twa<38)continue;const v=polarSpd(twa,w.spd)*Math.cos(rad(h-180));if(v>bv){bv=v;bh=h;}}
+  return bh;}
+function recPlaceAt(u,resetHdg){
+  REC.placeU=Math.max(0,Math.min(1,u));
+  S.x=RP_X0+(RP_X1-RP_X0)*REC.placeU;S.y=LINE_Y-HL*1.05-2.5;   // étrave juste derrière la ligne
+  if(resetHdg||S.recHdgAuto)S.hdg=recBestHdg(),S.recHdgAuto=true;
+  S.camX=S.x;S.camY=S.y;S.track=[];clearWake();
+}
+function recLaunchSpd(){const w=windAtPos(S.x,S.y,S.t);const twa=Math.abs(angDiff(w.dir,S.hdg));
+  S.sheet=interp(TRIM_A,TRIM_B,twa);return polarSpd(twa,w.spd);}
+function recPreStep(dt){
+  // seul le cap bouge : barre adoucie comme en course
+  const left=keys.ArrowLeft||keys.q||touchState.left,right=keys.ArrowRight||keys.d||touchState.right;
+  const ri=(right?1:0)-(left?1:0);
+  S.rudS=S.rudS||0;S.rudS+=(ri-S.rudS)*(1-Math.exp(-dt/(ri?0.14:0.07)));if(Math.abs(S.rudS)<.002)S.rudS=0;
+  if(S.rudS){S.hdg=(S.hdg+S.rudS*110*dt+360)%360;S.recHdgAuto=false;}
+  const w=windAtPos(S.x,S.y,S.t),twa=angDiff(w.dir,S.hdg),v=recLaunchSpd();
+  IN.tws=w.spd;IN.twd=w.dir;IN.twa=twa;IN.awa=twa;IN.stw=v;IN.sog=v;IN.cog=S.hdg;IN.opt=S.sheet;IN.trimD=0;IN.dep=waterDepth(S.x,S.y,S.t);
+  S.awaPrev=null;
+  if(S.phase==='cd'&&performance.now()>=S.cdEnd)recGo();
+}
+function recPlaceGo(){
+  if(!REC||S.phase!=='place')return;
+  document.getElementById('recPlace').hidden=true;
+  S.phase='cd';S.cdEnd=performance.now()+3000;try{cv.focus&&cv.focus();}catch(e){}hud();
+}
+function recGo(){
+  // les rafales et la météo avancent jusqu'à l'heure du signal, comme pour un départ classique
+  const T=S.preEnd;for(let t=S.t;t<T;t+=1){S.t=t;meteoStep();updateGusts(1);}
+  S.t=T;S.stw=recLaunchSpd();S.tsUser=S.ts;S.awaPrev=null;
+  onSignal();
+}
+(function(){
+  const r=document.getElementById('recPos');
+  r.addEventListener('input',()=>{if(REC&&S.phase==='place')recPlaceAt(r.value/100,false);});
+  r.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();recPlaceGo();}});
+  document.getElementById('recPlaceGo').addEventListener('click',recPlaceGo);
+  // toucher la ligne sur la carte
+  cv.addEventListener('pointerdown',e=>{
+    if(!REC||S.phase!=='place')return;
+    const wx=(e.clientX-SW/2)/S.zoom+S.camX,wy=(e.clientY-SH/2)/S.zoom+S.camY;
+    if(wx<LINE_B.x-30||wx>LINE_A.x+30||Math.abs(wy-LINE_Y)>Math.max(40,60/S.zoom))return;
+    const u=(wx-RP_X0)/(RP_X1-RP_X0);r.value=Math.round(Math.max(0,Math.min(1,u))*100);recPlaceAt(u,false);
+  });
+})();
+function recLeave(){if(!REC)return;document.getElementById('recPlace').hidden=true;Object.assign(OPT,REC.optBak);REC=null;document.getElementById('recDelta').textContent='';document.getElementById('recRes').hidden=true;document.getElementById('lb').hidden=false;}
 function ghostAt(trk,tt){
   if(tt<=trk[0][0])return trk[0];if(tt>=trk[trk.length-1][0])return trk[trk.length-1];
   let lo=0,hi=trk.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(trk[m][0]<=tt)lo=m;else hi=m;}
@@ -1159,6 +1228,7 @@ function segInt(p1,p2,a,b){
 let IN={stw:0,sog:0,cog:0,twa:0,awa:0,tws:0,twd:0,cur:[0,0],dep:0,opt:0,trimD:0};
 function step(dtReal){
   if(NET&&NET.cfg&&netWaiting())return;
+  if(S.phase==='place'||S.phase==='cd'){recPreStep(dtReal);return;}
   meteoStep();
   if(S.phase==='pre'){S.ts=PRE_TS;if(S.t>=S.preEnd)onSignal();}
   const scale=S.ts;
@@ -1565,10 +1635,12 @@ function hud(){
   const pre=S.phase==='pre',cdl=pre?Math.max(0,(S.preEnd-S.t)/PRE_TS):0;
   const el=S.signalT!=null?(S.t-S.signalT):0;
   $('time').textContent=pre?'\u2212'+fmtS(cdl):fmt(el);
-  const big=$('cdBig');if(document.getElementById('menu').style.display!=='none'){big.style.display='none';}else if(pre){big.style.display='block';big.className='num';big.textContent=Math.ceil(cdl);}else if(S.signalT!=null&&S.t-S.signalT<40){big.style.display='block';big.className='num go';big.textContent='Partez !';}else big.style.display='none';$('pen').textContent=S.penalty?('+'+Math.round(S.penalty/60)+' min'):'';
+  const big=$('cdBig');if(document.getElementById('menu').style.display!=='none'){big.style.display='none';}else if(S.phase==='cd'){big.style.display='block';big.className='num';big.textContent=Math.max(1,Math.ceil((S.cdEnd-performance.now())/1000));}else if(S.phase==='place'){big.style.display='none';}else if(pre){big.style.display='block';big.className='num';big.textContent=Math.ceil(cdl);}else if(S.signalT!=null&&S.t-S.signalT<40){big.style.display='block';big.className='num go';big.textContent='Partez !';}else big.style.display='none';$('pen').textContent=S.penalty?('+'+Math.round(S.penalty/60)+' min'):'';
   const pr=S.started?Math.min(1,Math.abs(S.wind)/(2*Math.PI)):0;$('prog').firstElementChild.style.width=(pr*100).toFixed(1)+'%';
   let st,warn=false;
   if(S.grounded){st=(IN.dep<-8?'Contre la côte.':'Échoué.')+' Attends la marée ou fais-toi remorquer (R).';warn=true;}
+  else if(S.phase==='place')st='Choisis l\u2019endroit où couper la ligne, puis valide.';
+  else if(S.phase==='cd')st='Oriente ton bateau (\u2190 \u2192). Départ lancé au top.';
   else if(pre)st='Départ dans '+Math.ceil(cdl)+' s. Reste au nord de la ligne, coupe-la vers le sud au signal.';
   else if(S.needReturn){st='Rappel : départ anticipé. Repasse la ligne vers le nord, puis reprends le départ.';warn=true;}
   else if(!S.started)st='Signal donné : coupe la ligne vers le sud !';
