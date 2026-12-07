@@ -145,6 +145,15 @@ button.badge{font:500 14px var(--sans);color:var(--ink);text-align:left;cursor:p
 #rpPlay:focus-visible{outline:2px solid var(--magenta);outline-offset:2px}
 #rpPos{flex:1;min-width:60px;accent-color:var(--ink)}
 #rpT{flex:none;font-size:14px;font-variant-numeric:tabular-nums;color:var(--ink-soft);min-width:58px;text-align:right}
+#recapEv{margin:0 0 14px}
+#recapEv h3,#recapNav h3{font:600 13px var(--sans);text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);margin:0 0 6px}
+#recapEv ol{list-style:none;margin:0;padding:0;max-height:220px;overflow:auto}
+#recapEv li button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font:14px var(--sans);color:var(--ink);background:transparent;border:0;border-bottom:1px solid var(--line);padding:6px 2px;cursor:pointer}
+#recapEv li button:hover{background:rgba(38,55,74,.05)}
+#recapEv li button:focus-visible{outline:2px solid var(--magenta);outline-offset:-2px}
+#recapEv .tm{font-variant-numeric:tabular-nums;color:var(--ink-soft);min-width:58px;font-size:13px}
+#recapEv .ic{flex:none;width:22px;height:22px;border-radius:50%;color:#fff;font:700 12px var(--sans);display:inline-flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 0 0 1px rgba(38,55,74,.25)}
+#recapEv .none{font-size:14px;color:var(--ink-soft);margin:0}
 #recapNav{margin:0 0 12px}
 #recapNav h3{font:600 13px var(--sans);text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);margin:0 0 6px}
 #recapNav .g{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px}
@@ -483,6 +492,7 @@ body.mob #toast{font-size:22px;top:30%}
       <div id="recapCond"></div>
       <canvas id="recapMap" width="1000" height="780" aria-label="Tracé de la course sur la carte"></canvas>
       <div id="rpBar" hidden><button type="button" id="rpPlay" aria-label="Rejouer la course">▶︎ Rejouer la course</button><input type="range" id="rpPos" min="0" max="1000" value="1000" aria-label="Moment de la course"><span id="rpT" class="num">0:00:00</span></div>
+      <div id="recapEv"></div>
       <div id="recapNav"></div>
       <div id="resBots"></div>
       <p class="lead" id="resText"></p>
@@ -1215,7 +1225,7 @@ function newGame(){
   const w=windAt(0);let h=90;   // départ : le long de la ligne, à environ 180 m au nord
   S.hdg=h;S.sheet=interp(TRIM_A,TRIM_B,Math.abs(angDiff(w.dir,h)));
   S.started=false;S.tStart=0;S.wind=0;S.prevAng=null;S.penalty=0;S.finished=false;
-  S.track=[];S.trackT=0;S.grounded=false;S.st={tacks:0,gybes:0,vmax:0,gT:0,gN:0,pens:0,tows:0,recall:0,up:0,reach:0,down:0,side:0,minA:180};S.rp=null;S.zoom=S.zoom||(MOB?2:2.6);S.showCur=S.showCur??true;S.showTac=S.showTac??true;S.showWind=S.showWind??true;S.gusts=[];S.chart=false;S.shoal=S.shoal??true;S.auto=true;clearWake();initBots();S.phase='pre';S.tsUser=S.tsUser??40;S.ts=PRE_TS;S.preEnd=S.t+CD_REAL*PRE_TS;S.signalT=null;S.needReturn=false;S.pen=null;S.myFin=null;S.cdShown=-1;for(let i=0;i<GUST_N;i++)S.gusts.push(spawnGust(true,false,i,0));for(let i=0;i<LULL_N;i++)S.gusts.push(spawnGust(true,true,i,0));initMeteo();
+  S.track=[];S.trackT=0;S.grounded=false;S.ev=[];S.st={tacks:0,gybes:0,vmax:0,gT:0,gN:0,pens:0,tows:0,recall:0,up:0,reach:0,down:0,side:0,minA:180};S.rp=null;S.zoom=S.zoom||(MOB?2:2.6);S.showCur=S.showCur??true;S.showTac=S.showTac??true;S.showWind=S.showWind??true;S.gusts=[];S.chart=false;S.shoal=S.shoal??true;S.auto=true;clearWake();initBots();S.phase='pre';S.tsUser=S.tsUser??40;S.ts=PRE_TS;S.preEnd=S.t+CD_REAL*PRE_TS;S.signalT=null;S.needReturn=false;S.pen=null;S.myFin=null;S.cdShown=-1;for(let i=0;i<GUST_N;i++)S.gusts.push(spawnGust(true,false,i,0));for(let i=0;i<LULL_N;i++)S.gusts.push(spawnGust(true,true,i,0));initMeteo();
   if(NET&&NET.cfg)netNewGame();
   if(REC)recNewGame();
   S.lastDryH=-99;S.lastDryDraft=0;S.paused=false;S.awaPrev=null;
@@ -1234,7 +1244,7 @@ function tow(){
     for(let a=0;a<360;a+=6){const x=S.x+r*Math.cos(rad(a)),y=S.y+r*Math.sin(rad(a));
       if(waterDepth(x,y,t)>S.draft+1.2&&waterDepth(x,y,t+1800)>S.draft+0.6){best={x,y};break;}}
   }
-  if(best){clearWake();S.x=best.x;S.y=best.y;S.stw=0;S.penalty+=600;S.grounded=false;toast('Remorqué, +10 min');}
+  if(best){logEv('tow',S.x,S.y,'Remorquage (+10 min)');clearWake();S.x=best.x;S.y=best.y;S.stw=0;S.penalty+=600;S.grounded=false;toast('Remorqué, +10 min');}
 }
 
 // ---------- physics ----------
@@ -1259,7 +1269,7 @@ function step(dtReal){
   const rud=S.rudS;
   const steer=(90+1.8*S.ts)*Math.max(.7,Math.min(1,S.stw/2));
   S.hdg=(S.hdg+rud*steer*dtReal+360)%360;
-  if(S.pen){S.pen.sum+=angDiff(S.hdg,S.pen.last);S.pen.last=S.hdg;if(Math.abs(S.pen.sum)>=360){S.pen=null;toast('Tour de pénalité effectué');}}
+  if(S.pen){S.pen.sum+=angDiff(S.hdg,S.pen.last);S.pen.last=S.hdg;if(Math.abs(S.pen.sum)>=360){S.pen=null;toast('Tour de pénalité effectué');logEv('pendone',S.x,S.y,'Tour de pénalité effectué');}}
   const sin_=keys.s||touchState.in, sout=keys.a||touchState.out;   // S = border, A = choquer
   if(sin_||sout)S.auto=false;
   const shIn=(sout?1:0)-(sin_?1:0);
@@ -1312,6 +1322,7 @@ function simStep(dt,rud,di){
   if(d1<S.draft&&d1<=d0+0.005){
     moved=false;
     if(!S.grounded&&S.stw>0.8)toast(d1<-50?'Rochers !':'Talonnage');
+    if(!S.grounded)logEv(d1<-50?'rock':'ground',S.x,S.y,d1<-50?'Sur les rochers':'Talonnage');
     if(!S.grounded&&S.started&&!S.finished&&S.st)S.st.gN++;
     S.stw*=0.2;S.grounded=true;
   } else {
@@ -1968,6 +1979,10 @@ function fleetCollide(){
     if(!_contacts[key]){
       const r=judgeContact(A,B,pr),kc=r.kc,other=kc===A?B:A,tx=RULE_TXT[r.rule]||['',''];
       const them=tx[1].replace(/^il /,kc.name+' ');
+      {const mx=(A.x+B.x)/2,my=(A.y+B.y)/2;
+       if(kc.isP)logEv('foul',mx,my,'Faute de priorité contre '+other.name+' : '+tx[0]);
+       else if(other.isP)logEv('foulO',mx,my,kc.name+' en faute contre toi : '+tx[1].replace(/^il /,''),kc.col);
+       else logEv('foulO',mx,my,kc.name+' en faute contre '+other.name+(kc.isR?'':' (+30 s)'),kc.col);}
       if(kc.isP){if(!S.pen){S.pen={sum:0,last:S.hdg,t0:S.t};P.pen=S.pen;if(S.st)S.st.pens++;S.penWhy=tx[0];toast('Contact avec '+other.name+' : '+tx[0]+'. Tour de pénalité');}}
       else if(kc.isR){if(other.isP)toast('Contact : '+them+', à lui de faire un tour');}
       else if(!NET||!NET.cfg||NET.host){
@@ -1994,7 +2009,7 @@ function onSignal(){
   S.phase='race';S.signalT=S.t;S.ts=S.tsUser||40;
   toast('Partez !');
   const ocs=hullOver;
-  if(ocs({x:S.x,y:S.y,hdg:S.hdg})&&S.st)S.st.recall++;
+  if(ocs({x:S.x,y:S.y,hdg:S.hdg})&&S.st){S.st.recall++;logEv('recall',S.x,S.y,'Départ volé : rappel');}
   if(ocs({x:S.x,y:S.y,hdg:S.hdg})){S.needReturn=true;setTimeout(()=>toast('Rappel : départ anticipé, repasse la ligne'),900);}
   for(const b of S.bots)if(ocs(b))b.needReturn=true;
 }
@@ -2260,6 +2275,43 @@ function drawTactics(toS){
 // ---------- écran récapitulatif : conditions, tracé sur la carte, temps ----------
 const WDNAME={0:'nord',45:'nord-est',90:'est',135:'sud-est',180:'sud',225:'sud-ouest',270:'ouest',315:'nord-ouest'};
 function trackKm(tr){let d=0;for(let i=1;i<tr.length;i++)d+=Math.hypot(tr[i][0]-tr[i-1][0],tr[i][1]-tr[i-1][1]);return d*MPP/1000;}
+// ---------- incidents de course (pour le replay) ----------
+const EV_STYLE={ground:['#b5651d','▾'],rock:['#7a3b10','▾'],tow:['#6b4fa0','R'],foul:['#d43b2a','!'],foulO:['#5b6b7d','!'],recall:['#d43b2a','↺'],pendone:['#2e9e6b','↻']};
+function logEv(type,x,y,txt,col){
+  if(!S.ev||S.signalT==null||S.finished)return;
+  const t=Math.max(0,S.t-S.signalT);
+  const l=S.ev.length&&S.ev[S.ev.length-1];
+  if(l&&l.type===type&&(type==='ground'||type==='rock')&&t-l.t<20)return;   // un échouage qui se prolonge ne compte qu'une fois
+  S.ev.push({t,x,y,type,txt,col});
+}
+function evIcon(c,toC,e,hi){
+  const [px,py]=toC(e.x,e.y),st=EV_STYLE[e.type]||['#26374a','?'],r=hi?14:11;
+  if(hi){c.beginPath();c.arc(px,py,r+8,0,7);c.fillStyle='rgba(212,59,42,.18)';c.fill();}
+  c.beginPath();c.arc(px,py,r,0,7);c.fillStyle=e.type==='foulO'&&e.col?e.col:st[0];c.fill();c.lineWidth=3;c.strokeStyle='#fff';c.stroke();
+  c.fillStyle='#fff';c.font='700 '+(hi?16:13)+'px Barlow, system-ui, sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(st[1],px,py+1);c.textBaseline='alphabetic';
+}
+function evCaption(c,e){
+  const txt=fmt(e.t)+' · '+e.txt;c.font='600 24px Barlow, system-ui, sans-serif';const w=c.measureText(txt).width+28;
+  c.fillStyle='rgba(255,255,255,.94)';c.strokeStyle='rgba(38,55,74,.25)';c.lineWidth=1.5;
+  c.beginPath();if(c.roundRect)c.roundRect(16,16,w,42,8);else c.rect(16,16,w,42);c.fill();c.stroke();
+  c.fillStyle='#26374a';c.textAlign='left';c.fillText(txt,30,45);
+}
+function renderEv(){
+  const box=document.getElementById('recapEv');box.textContent='';if(!S.ev)return;
+  const h=document.createElement('h3');h.textContent='Incidents de course';box.appendChild(h);
+  if(!S.ev.length){const p=document.createElement('p');p.className='none';p.textContent='Aucun incident : course propre.';box.appendChild(p);return;}
+  const ol=document.createElement('ol');
+  for(const e of S.ev){const li=document.createElement('li'),b=document.createElement('button');b.type='button';
+    const tm=document.createElement('span');tm.className='tm';tm.textContent=fmt(e.t);
+    const ic=document.createElement('span');ic.className='ic';const st=EV_STYLE[e.type]||['#26374a','?'];ic.style.background=e.type==='foulO'&&e.col?e.col:st[0];ic.textContent=st[1];ic.setAttribute('aria-hidden','true');
+    const tx=document.createElement('span');tx.textContent=e.txt;b.append(tm,ic,tx);
+    b.setAttribute('aria-label',fmt(e.t)+', '+e.txt+'. Voir dans le replay');
+    b.addEventListener('click',()=>{if(!S.rp||!RP.T)return;RP.play=false;RP.u=Math.max(0,Math.min(.999,(e.t+1)/RP.T));RP.focus=e;rpDraw();rpUI();
+      document.getElementById('recapMap').scrollIntoView({behavior:'smooth',block:'nearest'});});
+    li.appendChild(b);ol.appendChild(li);}
+  box.appendChild(ol);
+}
+
 // ---------- récap : stats de navigation ----------
 function navStat(twa,dt){
   const st=S.st,a=Math.abs(twa);
@@ -2337,6 +2389,11 @@ function rpDraw(){
     if(st){const w=B[i].me?4:2.4;c.strokeStyle='rgba(255,255,255,.9)';c.lineWidth=w+3;c.stroke();c.strokeStyle=B[i].col;c.lineWidth=w;c.stroke();}
   }
   for(const i of order){const cur=rpPos(i,t);if(cur)rpBoat(c,cur[0],cur[1],cur[2],B[i].col,B[i].me);}
+  // incidents déjà survenus ; le plus récent est mis en avant quelques instants
+  const win=Math.max(60,RP.T*.05);let hot=null;
+  for(const e of (S.ev||[]))if(e.t<=t+.5){const h=t-e.t<win||RP.focus===e;evIcon(c,RP.toC,e,h);if(h&&(!hot||e.t>=hot.t))hot=e;}
+  if(RP.focus&&RP.focus.t<=t+.5&&t-RP.focus.t<win)hot=RP.focus;
+  if(hot&&RP.u<1)evCaption(c,hot);
   c.fillStyle='#26374a';c.font='600 22px Barlow, system-ui, sans-serif';c.textAlign='center';c.fillText('N',cv.width-28,36);
   c.beginPath();c.moveTo(cv.width-28,44);c.lineTo(cv.width-36,62);c.lineTo(cv.width-20,62);c.closePath();c.fill();
 }
@@ -2354,8 +2411,8 @@ function rpTick(now){
 (function(){
   const b=document.getElementById('rpPlay'),r=document.getElementById('rpPos');
   b.addEventListener('click',()=>{if(!S.rp)return;if(RP.play){RP.play=false;rpUI();return;}
-    if(RP.u>=1)RP.u=0;RP.play=true;RP.last=performance.now();rpUI();RP.raf=requestAnimationFrame(rpTick);});
-  r.addEventListener('input',()=>{if(!S.rp)return;RP.u=r.value/1000;rpDraw();rpUI();});
+    if(RP.u>=1)RP.u=0;RP.focus=null;RP.play=true;RP.last=performance.now();rpUI();RP.raf=requestAnimationFrame(rpTick);});
+  r.addEventListener('input',()=>{if(!S.rp)return;RP.u=r.value/1000;RP.focus=null;rpDraw();rpUI();});
   r.addEventListener('keydown',e=>e.stopPropagation());
 })();
 
@@ -2393,7 +2450,8 @@ function renderRecap(tot){
   }
   const N=toC(cx,y0+20);c.fillStyle='#26374a';c.font='600 22px Barlow, system-ui, sans-serif';c.textAlign='center';c.fillText('N',CWr-28,36);
   c.beginPath();c.moveTo(CWr-28,44);c.lineTo(CWr-36,62);c.lineTo(CWr-20,62);c.closePath();c.fill();
-  renderNav();
+  for(const e of (S.ev||[]))evIcon(c,toC,e,false);
+  renderEv();renderNav();
 }
 
 // ---------- tutoriel en trois écrans ----------
