@@ -144,6 +144,12 @@ button.badge{font:500 14px var(--sans);color:var(--ink);text-align:left;cursor:p
 #rpPlay{flex:none;font:600 15px var(--sans);color:var(--vellum);background:var(--ink);border:0;border-radius:6px;padding:9px 14px;cursor:pointer;min-width:44px}
 #rpPlay:focus-visible{outline:2px solid var(--magenta);outline-offset:2px}
 #rpPos{flex:1;min-width:60px;accent-color:var(--ink)}
+#rpFs{flex:none;width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:6px;cursor:pointer}
+#rpFs:hover{border-color:var(--ink)}
+#rpFs:focus-visible{outline:2px solid var(--magenta);outline-offset:2px}
+#rpWrap.fs{position:fixed;inset:0;z-index:1000;background:var(--vellum);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));box-sizing:border-box}
+#rpWrap.fs #recapMap{width:auto;height:auto;max-width:100%;max-height:calc(100% - 64px);margin:0;aspect-ratio:1000/780}
+#rpWrap.fs #rpBar{width:min(100%,900px);margin:0}
 #rpT{flex:none;font-size:14px;font-variant-numeric:tabular-nums;color:var(--ink-soft);min-width:58px;text-align:right}
 #recapEv{margin:0 0 14px}
 #recapEv h3,#recapNav h3{font:600 13px var(--sans);text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);margin:0 0 6px}
@@ -490,8 +496,8 @@ body.mob #toast{font-size:22px;top:30%}
       <h1 id="resTitle">Tour bouclé</h1>
       <div class="big num" id="resTime">0:00:00</div>
       <div id="recapCond"></div>
-      <canvas id="recapMap" width="1000" height="780" aria-label="Tracé de la course sur la carte"></canvas>
-      <div id="rpBar" hidden><button type="button" id="rpPlay" aria-label="Rejouer la course">▶︎ Rejouer la course</button><input type="range" id="rpPos" min="0" max="1000" value="1000" aria-label="Moment de la course"><span id="rpT" class="num">0:00:00</span></div>
+      <div id="rpWrap"><canvas id="recapMap" width="1000" height="780" aria-label="Tracé de la course sur la carte"></canvas>
+      <div id="rpBar" hidden><button type="button" id="rpPlay" aria-label="Rejouer la course">▶︎ Rejouer la course</button><input type="range" id="rpPos" min="0" max="1000" value="1000" aria-label="Moment de la course"><span id="rpT" class="num">0:00:00</span><button type="button" id="rpFs" aria-label="Plein écran" title="Plein écran"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M3 8V3h5M12 3h5v5M17 12v5h-5M8 17H3v-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button></div></div>
       <div id="recapEv"></div>
       <div id="recapNav"></div>
       <div id="resBots"></div>
@@ -1214,9 +1220,10 @@ function recShowList(list,myId){const ol=document.getElementById('recList');ol.t
   recLoad();recRender();
 })();
 
-function showMenu(){if(NET)netLeave();if(REC)recLeave();if(!RECLOAD)recLoad();S.running=false;document.getElementById('menu').style.display='flex';document.getElementById('setup').style.display='block';document.getElementById('result').style.display='none';showRecord();}
+function showMenu(){rpFsExit();if(NET)netLeave();if(REC)recLeave();if(!RECLOAD)recLoad();S.running=false;document.getElementById('menu').style.display='flex';document.getElementById('setup').style.display='block';document.getElementById('result').style.display='none';showRecord();}
 
 function newGame(){
+  rpFsExit();
   S.seed=NET&&NET.cfg?NET.cfg.seed:(REC?REC.seed:(Math.random()*2147483647)|0);
   S.coef=+OPT.coef;S.tOff=+OPT.start*3600;
   S.gustK=1;
@@ -2414,6 +2421,26 @@ function rpTick(now){
     if(RP.u>=1)RP.u=0;RP.focus=null;RP.play=true;RP.last=performance.now();rpUI();RP.raf=requestAnimationFrame(rpTick);});
   r.addEventListener('input',()=>{if(!S.rp)return;RP.u=r.value/1000;RP.focus=null;rpDraw();rpUI();});
   r.addEventListener('keydown',e=>e.stopPropagation());
+})();
+
+// plein écran du replay (repli en plein écran « maison » sur iPhone, qui ne le permet pas pour une carte)
+function rpFsExit(){RP.play=false;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});if(rpFsOn())rpFsSet(false);}
+function rpFsOn(){return document.getElementById('rpWrap').classList.contains('fs');}
+function rpFsSet(on){
+  const w=document.getElementById('rpWrap'),b=document.getElementById('rpFs');
+  w.classList.toggle('fs',on);b.setAttribute('aria-label',on?'Quitter le plein écran':'Plein écran');b.title=b.getAttribute('aria-label');
+  b.firstElementChild.innerHTML=on?'<path d="M8 3v5H3M17 8h-5V3M12 17v-5h5M3 12h5v5" fill="none" stroke="currentColor" stroke-width="2"/>':'<path d="M3 8V3h5M12 3h5v5M17 12v5h-5M8 17H3v-5" fill="none" stroke="currentColor" stroke-width="2"/>';
+  document.documentElement.style.overflow=on?'hidden':'';
+}
+(function(){
+  const w=document.getElementById('rpWrap'),b=document.getElementById('rpFs');
+  b.addEventListener('click',async()=>{
+    if(rpFsOn()){if(document.fullscreenElement)try{await document.exitFullscreen();}catch(e){}rpFsSet(false);return;}
+    rpFsSet(true);
+    if(w.requestFullscreen)try{await w.requestFullscreen({navigationUI:'hide'});}catch(e){}
+  });
+  document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&rpFsOn())rpFsSet(false);});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&rpFsOn()&&!document.fullscreenElement){rpFsSet(false);}});
 })();
 
 function renderRecap(tot){
